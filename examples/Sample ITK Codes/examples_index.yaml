@@ -1,0 +1,154 @@
+ 
+# ITK Code Examples Index
+# ========================
+# This file provides metadata for ITK code examples used in few-shot prompting.
+# The code generator agent uses this information to select relevant examples
+# based on user intent.
+#
+# HOW TO ADD NEW EXAMPLES:
+# 1. Place your .cpp/.h file in this directory
+# 2. Add an entry below with the filename (without extension) as the key
+# 3. Provide category, description, and tags for better matching
+#
+# CATEGORIES:
+# - action_handler: EPM Action Handlers (AH)
+# - rule_handler: EPM Rule Handlers (RH)
+# - common_function: Utility/Helper functions
+# - workflow: Workflow operations
+# - bom_operation: BOM/PS operations
+# - query_operation: Query/Search operations
+# - item_operation: Item/ItemRevision operations
+# - property_operation: Property get/set operations
+# - relation_operation: GRM relation operations
+# - file_operation: File/Dataset operations
+# - validation: Validation logic
+# - general: General ITK operations
+
+PLM4_AH_ECO_PreCheckReport:
+  category: action_handler
+  description: >
+    Action handler that performs pre-release checks on ECO (Engineering Change Order).
+    Demonstrates validation patterns, syslog logging, memory management, 
+    and creating text dataset reports.
+  tags:
+    - eco
+    - validation
+    - pre_check
+    - report_generation
+    - solution_items
+    - relation_handling
+    - property_reading
+    - memory_management
+
+plm4_core_action_handlers:
+  category: action_handler
+  description: >
+    Core action handlers library with review comments handling,
+    signoff processing, and workflow task management.
+    Shows EPM_action_message_t handling patterns.
+  tags:
+    - review
+    - comments
+    - signoff
+    - workflow_task
+    - user_management
+    - epm_operations
+    - date_handling
+
+PLM4_RH_PS_Validations:
+  category: rule_handler
+  description: >
+    Rule handler for Product Structure (PS) validations.
+    Demonstrates EPM_decision_t return patterns, argument parsing,
+    type checking, and relation validation.
+  tags:
+    - validation
+    - product_structure
+    - rule_handler
+    - type_checking
+    - design_objects
+    - bom_validation
+    - relation_checking
+
+common functions:
+  category: common_function
+  description: >
+    Collection of reusable utility functions including workflow assignment,
+    BOM creation, folder operations, CSV file reading, and query execution.
+    Good examples of ITK patterns for common operations.
+  tags:
+    - utility
+    - bom_creation
+    - workflow_start
+    - folder_operations
+    - csv_reading
+    - query_execution
+    - item_finding
+
+custom header files:
+  category: general
+  description: >
+    Main entry point example showing ITK_user_main structure,
+    login/logout patterns, and command line argument handling.
+  tags:
+    - main_function
+    - login
+    - cli_arguments
+    - initialization
+    - itk_module
+
+PLM4_AH_ECO_PreCheckReport.h:
+  category: action_handler
+  description: >
+    Header file demonstrating function declarations for action handlers,
+    extern "C" patterns, and API export macros.
+  tags:
+    - header
+    - function_declarations
+    - extern_c
+    - api_export
+
+PLM4_RH_PS_Validations.h:
+  category: rule_handler
+  description: >
+    Header file for rule handler with function prototypes
+    and helper function declarations.
+  tags:
+    - header
+    - rule_handler
+    - function_declarations
+
+plm4_core_action_handlers.h:
+  category: action_handler
+  description: >
+    Header file for core action handlers with struct definitions
+    and function prototypes.
+  tags:
+    - header
+    - struct_definitions
+    - action_handler
+
+
+# ============================================================================
+# ADDING NEW EXAMPLES
+# ============================================================================
+# 
+# Example entry format:
+#
+# my_new_example:                    # Filename without extension
+#   category: action_handler         # One of the categories listed above
+#   description: >                   # Multi-line description
+#     Describe what this example demonstrates
+#     and what patterns it showcases.
+#   tags:                            # List of keywords for matching
+#     - keyword1
+#     - keyword2
+#     - keyword3
+#
+# TIPS FOR GOOD EXAMPLES:
+# 1. Include complete functions, not snippets
+# 2. Show proper error handling (KION_ITK_CALL, CHECK_FAIL, or explicit checks)
+# 3. Demonstrate memory management (MEM_alloc/MEM_free)
+# 4. Include logging (TC_write_syslog)
+# 5. Use proper function documentation headers
+# 6. Follow consistent coding style

@@ -1,0 +1,4207 @@
+Question:
+How do I retrieve and report all members of a Teamcenter project using ITK?
+
+Alternative Questions:
+- How can I list all members of a Teamcenter project?
+- How do I get project team members?
+- How do I retrieve project members?
+- How do I identify privileged project members?
+- How do I display all users assigned to a Teamcenter project?
+
+Answer:
+This function retrieves all members of a Teamcenter project, identifies privileged and regular members, and displays their object name and user name.
+
+Primary API:
+AOM_ask_value_tags
+
+Related APIs:
+- AOM_ask_value_tag
+- AOM_ask_value_string
+- PROJ_ask_author_members
+- PROJ_is_user_a_privileged_member
+- SA_find_user
+
+Header Files:
+- tccore/aom_prop.h
+- tccore/project.h
+- sa/user.h
+
+Module:
+Project Management
+
+Keywords:
+project, project members, project team, privileged member, author members, AOM_ask_value_tags, PROJ_ask_author_members
+
+Input:
+project_tag (tag_t) – Tag of the Teamcenter Project.
+
+Output:
+Displays all project members, their usernames, and whether they are privileged or regular members.
+
+Code:
+/*HEAD REPORT_PROJECT_MEMBERS CCC ITK */
+#include <tccore/aom_prop.h>
+#include <tccore/project.h>
+#include <sa/user.h>
+
+static void report_project_members(tag_t project_tag)
+{
+    tag_t project_team_tag = NULLTAG;
+    IFERR_REPORT(AOM_ask_value_tag(project_tag, "project_team", &project_team_tag));
+
+    int n_members = 0;
+    tag_t *project_members = NULL;
+    IFERR_REPORT(AOM_ask_value_tags(project_team_tag, "project_members", &n_members, &project_members));
+
+    int n_author_members = 0;
+    tag_t *author_members = NULL;
+    IFERR_REPORT(PROJ_ask_author_members(project_tag, &n_author_members, &author_members));
+
+    ECHO("\n n_members: %d - n_author_members: %d \n", n_members, n_author_members);
+
+    for(int ii = 0; ii < n_members; ii++)
+    {
+        char *object_name = NULL;
+        IFERR_REPORT(AOM_ask_value_string(project_members[ii], "object_name", &object_name));
+
+        char *user_name = NULL;
+        IFERR_REPORT(AOM_ask_value_string(project_members[ii], "user_name", &user_name));
+
+        tag_t user_tag = NULLTAG;
+        IFERR_REPORT(SA_find_user(user_name, &user_tag));
+
+        logical is_privileged = FALSE;
+        IFERR_REPORT(PROJ_is_user_a_privileged_member(project_tag, user_tag, &is_privileged));
+
+        if (is_privileged == TRUE)
+        {
+            ECHO("    %s(%s) - Privileged Member \n", object_name, user_name);
+        }
+        else
+        {
+            ECHO("    %s(%s) - Regular Member \n", object_name, user_name);
+        }
+
+        GTAC_free(object_name);
+        GTAC_free(user_name);
+    }
+
+    GTAC_free(project_members);
+    GTAC_free(author_members);
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I create a new Item Revision in Teamcenter using ITK?
+
+Alternative Questions:
+- How can I revise an existing Item in Teamcenter?
+- How do I create an Item Revision using ITK?
+- How do I generate a new revision for an Item?
+- How do I revise an Item programmatically?
+- How do I create a revision using TCTYPE_create_object?
+
+Answer:
+This function creates a new Item Revision for an existing Item by constructing a create input, setting the required properties, creating the revision object, and saving it with extensions.
+
+Primary API:
+TCTYPE_create_object
+
+Related APIs:
+- TCTYPE_find_type
+- TCTYPE_construct_create_input
+- AOM_set_value_string
+- AOM_set_value_tag
+- AOM_save_with_extensions
+
+Header Files:
+- tccore/aom.h
+- tccore/tctype.h
+
+Module:
+TCTYPE
+
+Keywords:
+item revision, revise item, create revision, ItemRevision, TCTYPE_create_object, create input, revision creation, Teamcenter ITK
+
+Input:
+item (tag_t) – Tag of the existing Item for which a new revision will be created.
+
+Output:
+Returns the tag (tag_t) of the newly created Item Revision.
+
+Code:
+#include <tccore/aom.h>
+#include <tccore/tctype.h>
+
+static tag_t revise_item_revision(tag_t item)
+{
+
+    tag_t item_revision_type_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_find_type("ItemRevision", NULL,
+        &item_revision_type_tag));
+
+    tag_t new_item_rev_create_input_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_construct_create_input(item_revision_type_tag,
+        &new_item_rev_create_input_tag));
+
+    IFERR_REPORT(AOM_set_value_string(new_item_rev_create_input_tag,
+        "object_name", "new_rev_name"));
+
+    IFERR_REPORT(AOM_set_value_tag(new_item_rev_create_input_tag, "items_tag",
+         item));
+
+    tag_t new_rev_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_create_object(new_item_rev_create_input_tag,
+        &new_rev_tag));
+
+    IFERR_REPORT(AOM_save_with_extensions(new_rev_tag));
+
+    return new_rev_tag;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I delete all references from a Teamcenter folder using ITK?
+
+Alternative Questions:
+- How can I remove all objects from a Teamcenter folder?
+- How do I delete all folder references programmatically?
+- How do I empty a Teamcenter folder using ITK?
+- How do I remove and delete all objects in a folder?
+- How do I delete all referenced objects from a folder?
+
+Answer:
+This function retrieves all references from a Teamcenter folder, removes each reference from the folder, saves the folder, and deletes the referenced objects.
+
+Primary API:
+FL_remove
+
+Related APIs:
+- FL_ask_references
+- AOM_refresh
+- AOM_save
+- AOM_unlock
+- AOM_delete
+- WSOM_ask_object_id_string
+
+Header Files:
+- tc/folder.h
+- tccore/aom.h
+- wsom/wsom.h
+- itk/mem.h
+
+Module:
+Folder Management (FL)
+
+Keywords:
+folder, folder references, delete folder contents, remove references, FL_remove, FL_ask_references, AOM_delete, Teamcenter ITK
+
+Input:
+folder (tag_t) – Tag of the Teamcenter folder containing the references.
+
+Output:
+Removes all references from the specified folder and deletes the referenced objects.
+
+Code:
+void delete_all_folder_references(tag_t folder)
+{
+    int
+        num_of_references,
+        ii;
+    char
+        *object_id = NULL;
+    tag_t
+        *list_of_references;
+
+    ITK_CALL(FL_ask_references(folder, FL_fsc_by_name, &num_of_references,
+        &list_of_references));
+    ITK_CALL(AOM_refresh(folder, TRUE));
+    for (ii = 0; ii < num_of_references; ii++)
+    {
+        ITK_CALL(FL_remove(folder, list_of_references[ii]));
+    }
+    ITK_CALL(AOM_save(folder));
+    ITK_CALL(AOM_unlock(folder));
+    ITK_CALL(AOM_refresh(folder, TRUE));
+    for (ii = 0; ii < num_of_references; ii++)
+    {
+        ITK_CALL(WSOM_ask_object_id_string(list_of_references[ii], &object_id));
+        printf("Delete %s\n", object_id);
+        ITK_CALL(AOM_delete(list_of_references[ii]));
+        MEM_free(object_id);
+    }
+
+    if(num_of_references) MEM_free(list_of_references);
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I list all primary objects related to a secondary object in Teamcenter using ITK?
+
+Alternative Questions:
+- How can I retrieve primary objects from a GRM relationship?
+- How do I get parent objects of a secondary object in Teamcenter?
+- How do I use GRM_list_primary_objects_only in Teamcenter ITK?
+- How do I list primary objects for a relation type?
+- How do I display the properties of primary objects in Teamcenter?
+
+Answer:
+This function retrieves all primary objects associated with a specified secondary object through a given relation type and displays their visible properties and corresponding values.
+
+Primary API:
+GRM_list_primary_objects_only
+
+Related APIs:
+- GRM_find_relation_type
+- AOM_ask_prop_names
+- AOM_UIF_is_displayable
+- AOM_UIF_ask_name
+- AOM_UIF_ask_value
+
+Header Files:
+- itk/mem.h
+- tccore/aom_prop.h
+- tccore/grm.h
+- tccore/tctype.h
+
+Module:
+GRM (Generic Relationship Management)
+
+Keywords:
+primary objects, secondary object, GRM, relationship, relation type, parent object, display properties, AOM_UIF, GRM_list_primary_objects_only, Teamcenter ITK
+
+Input:
+- secondary_object (tag_t) – Tag of the secondary object.
+- rel_type_name (char *) – Name of the relation type. Pass NULL or an empty string to retrieve objects for all relation types.
+
+Output:
+Displays all primary objects related to the specified secondary object along with their displayable property names and values.
+
+Code:
+#include <itk/mem.h>
+#include <tccore/aom_prop.h>
+#include <tccore/grm.h>
+#include <tccore/tctype.h>
+
+void list_displayable_properties_with_value(char *indention, tag_t object)
+{
+    logical
+        is_displayable = TRUE;
+    int
+        n_props = 0,
+        ii = 0;
+    char
+        **prop_names = NULL,
+        *disp_name = NULL,
+        *value = NULL;
+
+    IFERR_REPORT( AOM_ask_prop_names(object, &n_props, &prop_names) );
+    for( ii = 0; ii < n_props; ii++)
+    {
+        IFERR_REPORT( AOM_UIF_is_displayable(object, prop_names[ii],
+            &is_displayable));
+        if (is_displayable == TRUE)
+        {
+            value = NULL;
+            IFERR_REPORT( AOM_UIF_ask_name(object, prop_names[ii], &disp_name) );
+            IFERR_REPORT( AOM_UIF_ask_value(object, prop_names[ii], &value) );
+            if ( (value != NULL) && (strlen(value) > 0 ) )
+            {
+                if (strlen(value) == 1 )
+                {
+                    if ( strcmp(value, " ") != 0 )
+                        fprintf(stdout, "%s %s: %s \n", indention, disp_name,
+                            value );
+                }
+                else
+                fprintf(stdout, "%s %s: %s\n",  indention, disp_name, value);
+            }
+        }
+    }
+    if (prop_names != NULL) MEM_free(prop_names);
+    if (disp_name != NULL) MEM_free(disp_name);
+    if (value != NULL) MEM_free(value);
+}
+
+void list_primary_objects(tag_t secondary_object, char *rel_type_name)
+{
+    ECHO("\n\n list_primary_objects \n\n");
+
+    tag_t relation_type = NULLTAG;
+    if ((rel_type_name != NULL) && (strlen(rel_type_name) > 0 ))
+    {
+        IFERR_REPORT(GRM_find_relation_type(rel_type_name, &relation_type));
+    }
+    int n_objects = 0;
+    tag_t *objects = NULL;
+    IFERR_REPORT(GRM_list_primary_objects_only(secondary_object, relation_type,
+        &n_objects, &objects));
+    ECHO("   n_objects: %d \n", n_objects);
+    for(int ii = 0; ii < n_objects; ii++)
+    {
+        list_displayable_properties_with_value("        ", objects[ii]);
+    }
+    ECHO(" \n");
+    MEM_free(objects);
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I retrieve the display name of a Teamcenter property using ITK?
+
+Alternative Questions:
+- How can I get the display name of a property in Teamcenter?
+- How do I use AOM_UIF_ask_name in Teamcenter ITK?
+- How do I get a property's UI display name?
+- How do I retrieve the display label of a Teamcenter property?
+- How do I get the user-friendly name of a Teamcenter property?
+
+Answer:
+This function is a wrapper around the AOM_UIF_ask_name API that retrieves the user-friendly display name of a specified Teamcenter property.
+
+Primary API:
+AOM_UIF_ask_name
+
+Related APIs:
+- AOM_ask_prop_names
+- AOM_UIF_ask_value
+- AOM_UIF_is_displayable
+
+Header Files:
+- tccore/aom_prop.h
+
+Module:
+AOM (Application Object Manager)
+
+Keywords:
+display name, property display name, UI property name, AOM_UIF_ask_name, property label, Teamcenter property, AOM, Teamcenter ITK
+
+Input:
+- object (tag_t) – Tag of the Teamcenter object.
+- real_name (char *) – Internal property name.
+- display_name (char **) – Output parameter to receive the property's display name.
+
+Output:
+Returns the display name (user-friendly label) of the specified Teamcenter property.
+
+Code:
+/*HEAD PROP_ASK_DISPLAY_NAME.CXX CCC ITK */
+#include <tccore/aom_prop.h>
+
+/* wrapper to give a more meaningful name to AOM_UIF_ask_name*/
+static void prop_ask_display_name(tag_t object, char *real_name, char **display_name)
+{
+    IFERR_REPORT(AOM_UIF_ask_name(object, real_name, display_name));
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I set or update a Teamcenter user's license status using ITK?
+
+Alternative Questions:
+- How can I activate a Teamcenter user license?
+- How do I deactivate a Teamcenter user?
+- How do I assign a license level to a user in Teamcenter?
+- How do I use POM_set_user_license_status in Teamcenter ITK?
+- How do I change a user's license status programmatically?
+
+Answer:
+This function finds a Teamcenter user, refreshes the user object, sets the user's license status and license level, saves the changes, and refreshes the object.
+
+Primary API:
+POM_set_user_license_status
+
+Related APIs:
+- SA_find_user
+- AOM_refresh
+- AOM_save
+
+Header Files:
+- sa/user.h
+- pom/pom/pom.h
+- tccore/aom.h
+
+Module:
+POM (Persistent Object Manager)
+
+Keywords:
+user license, license status, activate user, deactivate user, POM_set_user_license_status, SA_find_user, Teamcenter user, Teamcenter ITK
+
+Input:
+- user_name (char *) – Name of the Teamcenter user whose license status is to be updated.
+
+Output:
+Updates the specified user's license status and license level in Teamcenter.
+
+Code:
+#include <sa/user.h>
+#include <pom/pom/pom.h>
+#include <tccore/aom.h>
+
+// PR-6954473 User status #defines for POM_set_user_license_status are missing
+#define SET_STATUS_ACTIVE 0
+#define SET_STATUS_INACTIVE 1
+
+// PR-6433704 License level #defines are missing in pom.h fixed in Tc10.1
+#define POM_license_level_author        0
+#define POM_license_level_consumer      1
+#define POM_license_level_occasional    2
+#define POM_license_level_viewer        3
+#define POM_license_level_user          4
+
+static void set_user_license_status(char *user_name)
+{
+    tag_t user_tag = NULLTAG;
+    IFERR_REPORT(SA_find_user(user_name, &user_tag));
+    IFERR_REPORT(AOM_refresh(user_tag, TRUE));
+
+    int new_status = SET_STATUS_ACTIVE;
+    int license_level = POM_license_level_occasional;
+    int purchased = 0;
+    int used = 0;
+
+    IFERR_REPORT(POM_set_user_license_status(user_tag, new_status,
+        license_level, &purchased, &used));
+
+    IFERR_REPORT(AOM_save(user_tag));
+    IFERR_REPORT(AOM_refresh(user_tag, FALSE));
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I retrieve the name, type, and UID of a Teamcenter object using ITK?
+
+Alternative Questions:
+- How can I get an object's name, type, and UID in Teamcenter?
+- How do I retrieve object information using ITK?
+- How do I convert a Teamcenter tag to a UID?
+- How do I get the object type from a tag?
+- How do I retrieve the object name for any Teamcenter object?
+
+Answer:
+This function retrieves the UID, object type, and object name of a Teamcenter object. It supports both WorkspaceObjects and non-WorkspaceObjects by checking multiple possible name properties.
+
+Primary API:
+TCTYPE_ask_object_type
+
+Related APIs:
+- ITK__convert_tag_to_uid
+- TCTYPE_ask_name2
+- WSOM_ask_object_id_string
+- AOM_ask_value_string
+- is_WorkspaceObject
+
+Header Files:
+- tccore/tctype.h
+- tccore/aom.h
+- wsom/wsom.h
+
+Module:
+TCTYPE
+
+Keywords:
+object name, object type, UID, Teamcenter object, WorkspaceObject, TCTYPE_ask_object_type, tag to UID, object information, AOM_ask_value_string, Teamcenter ITK
+
+Input:
+- object_tag (tag_t) – Tag of the Teamcenter object.
+- name (char **) – Output parameter to receive the object name.
+- type_name (char **) – Output parameter to receive the object type.
+- uid (char **) – Output parameter to receive the object's UID.
+
+Output:
+Returns the object's UID, type name, and object name through the output parameters.
+
+Code:
+static void get_object_name_and_type(tag_t object_tag, char **name, char **type_name, char **uid)
+{
+    ITK__convert_tag_to_uid(object_tag, uid);
+    tag_t type = NULLTAG;
+    IFERR_REPORT(TCTYPE_ask_object_type(object_tag, &type));
+    IFERR_REPORT(TCTYPE_ask_name2(type, type_name));
+
+    if(is_WorkspaceObject(object_tag))
+    {
+        IFERR_REPORT(WSOM_ask_object_id_string(object_tag, name));
+    }
+    else
+    {
+        //try to guess what a name property might be
+        int ifail = ITK_ok;
+        for (int ii = 0; ii < 5; ii++)
+        {
+            ifail = AOM_ask_value_string(object_tag, "object_name", name);
+            if(ifail != PROP_not_found) break;
+
+            ifail = AOM_ask_value_string(object_tag, "name", name);
+            if(ifail != PROP_not_found) break;
+
+            ifail = AOM_ask_value_string(object_tag, "current_name", name);
+            if(ifail != PROP_not_found) break;
+
+            ifail = AOM_ask_value_string(object_tag, "user_name", name);
+            if(ifail != PROP_not_found) break;
+
+            ifail = AOM_ask_value_string(object_tag, "list_name", name);
+            if(ifail != PROP_not_found) break;
+        }
+    }
+
+    if(strlen(*name) == 0) strcpy(*name, "<null>");
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I rename a dataset named reference file in Teamcenter using ITK?
+
+Alternative Questions:
+- How can I change the original file name of a dataset named reference?
+- How do I rename a dataset file in Teamcenter?
+- How do I update the original file name of a Teamcenter dataset?
+- How do I use IMF_set_original_file_name2 in Teamcenter ITK?
+- How do I modify a dataset named reference name programmatically?
+
+Answer:
+This function retrieves a named reference from a Teamcenter dataset, updates its original file name, saves the changes, and unlocks the associated file object.
+
+Primary API:
+IMF_set_original_file_name2
+
+Related APIs:
+- AE_ask_dataset_named_ref2
+- AOM_refresh
+- AOM_save
+- AOM_unlock
+
+Header Files:
+- ae/dataset.h
+- sa/tcfile.h
+
+Module:
+AE (Application Encapsulation)
+
+Keywords:
+dataset, named reference, rename file, original file name, IMF_set_original_file_name2, AE_ask_dataset_named_ref2, UGPART, Teamcenter ITK
+
+Input:
+- dataset_tag (tag_t) – Tag of the Teamcenter dataset containing the named reference.
+
+Output:
+Updates the original file name of the specified dataset named reference.
+
+Code:
+#include <ae/dataset.h>
+#include <sa/tcfile.h>
+
+static void set_dataset_named_reference_name(tag_t dataset_tag)
+{
+    AE_reference_type_t reference_type;
+    tag_t file_tag = NULLTAG;
+    IFERR_ABORT(AE_ask_dataset_named_ref2(dataset_tag, "UGPART", &reference_type, &file_tag));
+    IFERR_ABORT(AOM_refresh(file_tag, TRUE));
+    IFERR_ABORT(IMF_set_original_file_name2(file_tag, "new_name.prt"));
+    IFERR_ABORT(AOM_save(file_tag));
+    IFERR_ABORT(AOM_refresh(file_tag, FALSE));
+    IFERR_ABORT(AOM_unlock(file_tag));
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I add all child BOM revisions to a Teamcenter workflow target list using an action handler?
+
+Alternative Questions:
+- How can I recursively add BOM child revisions to a workflow target list?
+- How do I attach all BOM components to a workflow in Teamcenter?
+- How do I create a Teamcenter workflow action handler for BOM structures?
+- How do I use EPM_add_attachments to add BOM revisions?
+- How do I traverse a BOM structure and add all revisions as workflow targets?
+
+Answer:
+This action handler recursively traverses a BOM structure, collects all child revisions, and adds them as target attachments to the workflow root task.
+
+Primary API:
+EPM_add_attachments
+
+Related APIs:
+- BOM_line_ask_child_lines
+- AOM_ask_value_tag
+- EPM__add_to_tag_list
+- EPM_ask_root_task
+- EPM_ask_attachments
+- BOM_create_window
+- BOM_set_window_top_line
+- BOM_close_window
+- AOM_refresh
+- AOM_save
+
+Header Files:
+- bom/bom.h
+- epm/epm.h
+- epm/epm_toolkit_tc_utils.h
+- tccore/aom.h
+- tccore/aom_prop.h
+- user_exits/epm_toolkit_utils.h
+
+Module:
+EPM (Workflow), BOM
+
+Keywords:
+workflow action handler, target attachments, BOM structure, child revisions, workflow targets, EPM_add_attachments, BOM traversal, recursive BOM, Teamcenter workflow, BOM window
+
+Input:
+- msg (EPM_action_message_t) – Workflow action message containing the current task.
+
+Output:
+Traverses the BOM structure, collects all child revisions, and attaches them as workflow target attachments to the root task.
+
+Code:
+#include <bom/bom.h>
+#include <epm/epm.h>
+#include <epm\epm_toolkit_tc_utils.h>
+#include <tccore/aom.h>
+#include <tccore/aom_prop.h>
+#include <user_exits/epm_toolkit_utils.h>
+
+static void get_all_target_revs(tag_t tTopLine, counted_tag_list_t *ptlNewTargets)
+{
+    int ifail = ITK_ok;
+    int iNumChildren = 0;
+    tag_t *ptChildren = NULL;
+    ifail = BOM_line_ask_child_lines(tTopLine, &iNumChildren, &ptChildren);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    for(int ii = 0; ii < iNumChildren; ii++)
+    {
+        tag_t tRev = NULLTAG;
+        ifail = AOM_ask_value_tag(ptChildren[ii], "bl_revision", &tRev);
+        if (ifail != ITK_ok) { /* your error logic here */ }
+
+        ifail = EPM__add_to_tag_list(tRev, ptlNewTargets);
+        if (ifail != ITK_ok) { /* your error logic here */ }
+
+        /* call recursively */
+        get_all_target_revs(ptChildren[ii], ptlNewTargets);
+    }
+    MEM_free(ptChildren);
+}
+
+extern int add_all_components_to_target_list(EPM_action_message_t msg)
+{
+    int ifail = ITK_ok;
+
+    tag_t tRootTask = NULLTAG;
+    ifail = EPM_ask_root_task(msg.task, &tRootTask);
+
+    int iNumAttachs = 0;
+    tag_t *ptAttachs = NULL;
+    ifail = EPM_ask_attachments(tRootTask, EPM_target_attachment, &iNumAttachs, &ptAttachs);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    tag_t tTopRev = ptAttachs[0];
+
+    tag_t window = NULLTAG;
+    ifail = BOM_create_window(&window);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    tag_t tTopLine = NULLTAG;
+    ifail = BOM_set_window_top_line(window, NULLTAG, tTopRev, NULLTAG, &tTopLine);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    counted_tag_list_t tlNewTargets = {0};
+    int initial_tag_list_size = 16;
+    tlNewTargets.list = (tag_t *)MEM_alloc(initial_tag_list_size * sizeof(tag_t));
+
+    get_all_target_revs(tTopLine, &tlNewTargets);
+
+    ifail = BOM_close_window(window);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    int *piAttachTypes = NULL;
+    piAttachTypes = (int *)MEM_alloc(tlNewTargets.count * sizeof(int));
+
+    for (int ii = 0; ii < tlNewTargets.count; ii++)
+    {
+        piAttachTypes[ii] = EPM_target_attachment;
+    }
+
+    ifail = AOM_refresh(tRootTask, TRUE);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    ifail = EPM_add_attachments(tRootTask, tlNewTargets.count, tlNewTargets.list, piAttachTypes);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    if(piAttachTypes) MEM_free(piAttachTypes);
+
+    ifail = AOM_save(tRootTask);
+    if (ifail != ITK_ok) { /* your error logic here */ }
+
+    return ifail;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I list all named references of a Teamcenter dataset using ITK?
+
+Alternative Questions:
+- How can I retrieve all dataset named references in Teamcenter?
+- How do I get the named reference count of a dataset?
+- How do I display all named references of a Teamcenter dataset?
+- How do I use AE_find_dataset_named_ref in Teamcenter ITK?
+- How do I retrieve the type of each dataset named reference?
+
+Answer:
+This function refreshes a dataset, retrieves all its named references, obtains the type of each reference, displays the reference name and type, and unloads the dataset.
+
+Primary API:
+AE_find_dataset_named_ref
+
+Related APIs:
+- AOM_refresh
+- AOM_ask_name
+- AE_ask_dataset_ref_count
+- PROP_UIF_ask_property_by_name
+- PROP_UIF_ask_value
+- AOM_unload
+
+Header Files:
+- ae/dataset.h
+- tccore/aom.h
+- prop/prop.h
+
+Module:
+AE (Application Encapsulation)
+
+Keywords:
+dataset, named references, dataset reference, AE_find_dataset_named_ref, dataset type, reference count, dataset properties, Teamcenter ITK
+
+Input:
+- dataset (tag_t) – Tag of the Teamcenter dataset.
+
+Output:
+Displays all named references associated with the dataset along with their reference types.
+
+Code:
+static void report_all_dataset_named_references(tag_t dataset)
+{
+    int
+        ii,
+        reference_count = 0;
+    tag_t
+        prop_tag,
+        reference_object;
+    char
+        reference_name[AE_reference_size_c + 1],
+        *s_name = NULL,
+        *type;
+    AE_reference_type_t
+        reference_type;
+
+    /* Make sure no one messes with it while we're reading it */
+    IFERR_REPORT(AOM_refresh(dataset, TRUE));
+
+    IFERR_REPORT(AOM_ask_name(dataset, &s_name));
+    ECHO("Dataset %s has these named references\n", s_name);
+    if (s_name != NULL) MEM_free(s_name);
+
+    IFERR_REPORT(AE_ask_dataset_ref_count(dataset, &reference_count));
+    if (reference_count > 0)
+    {
+        for (ii = 0; ii < reference_count; ii++)
+        {
+            IFERR_REPORT(AE_find_dataset_named_ref(dataset, ii,
+                reference_name, &reference_type, &reference_object));
+
+            IFERR_REPORT(PROP_UIF_ask_property_by_name(reference_object,
+                "Type", &prop_tag));
+
+            IFERR_REPORT(PROP_UIF_ask_value(prop_tag, &type));
+
+            ECHO("  %d. %s (%s)\n", ii + 1, reference_name, type);
+
+            if (type != NULL) MEM_free(type);
+        }
+    }
+
+    IFERR_REPORT(AOM_unload(dataset));
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I remove an object reference from a Teamcenter folder using ITK?
+
+Alternative Questions:
+- How can I remove a reference from a Teamcenter folder?
+- How do I use FL_remove to delete a folder reference?
+- How do I check whether an object is a Folder before removing a reference?
+- How do I remove an object from a Teamcenter folder programmatically?
+- How do I validate a Folder object before calling FL_remove?
+
+Answer:
+This function verifies that the specified object is a Folder (or a subtype of Folder), refreshes the folder, removes the object reference, saves the folder, and refreshes it again.
+
+Primary API:
+FL_remove
+
+Related APIs:
+- POM_class_id_of_class
+- POM_class_of_instance
+- POM_is_descendant
+- AOM_refresh
+- AOM_save
+
+Header Files:
+- pom/pom/pom.h
+- tc/folder.h
+- tccore/aom.h
+
+Module:
+Folder (FL)
+
+Keywords:
+folder, folder reference, remove reference, FL_remove, Folder object, POM_is_descendant, Teamcenter folder, Teamcenter ITK
+
+Input:
+- object_tag (tag_t) – Object to remove from the folder.
+- folder (tag_t) – Folder from which the object reference will be removed.
+
+Output:
+Removes the object reference from the specified folder if it is a valid Folder or Folder subtype.
+
+Code:
+#include <pom/pom/pom.h>
+#include <tc/folder.h>
+#include <tccore/aom.h>
+
+static logical is_descendant_of_folder(tag_t object_tag)
+{
+    tag_t parent_class = NULLTAG;
+    IFERR_REPORT(POM_class_id_of_class("Folder", &parent_class));
+
+    tag_t class_tag = NULLTAG;
+    IFERR_REPORT(POM_class_of_instance(object_tag, &class_tag));
+
+    logical verdict = FALSE;
+    IFERR_REPORT(POM_is_descendant(parent_class, class_tag, &verdict));
+
+    return verdict;
+}
+
+static void remove_folder_reference(tag_t object_tag, tag_t folder)
+{
+    if (is_descendant_of_folder(folder))
+    {
+        IFERR_REPORT(AOM_refresh(folder, TRUE));
+        IFERR_REPORT(FL_remove(folder, object_tag));
+        IFERR_REPORT(AOM_save(folder));
+        IFERR_REPORT(AOM_refresh(folder, FALSE));
+    }
+    else
+    {
+        ECHO("\n  Object is not a Folder or subtype of Folder \n\n");
+    }
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I list all secondary objects of a Teamcenter object using ITK?
+
+Alternative Questions:
+- How can I retrieve secondary objects from a Teamcenter relation?
+- How do I use GRM_list_secondary_objects_only in Teamcenter ITK?
+- How do I list secondary objects for a specific relation type?
+- How do I get all secondary objects associated with a primary object?
+- How do I display the properties of secondary objects in Teamcenter?
+
+Answer:
+This function retrieves all secondary objects related to a primary object for a specified relation type and displays the values of their displayable properties.
+
+Primary API:
+GRM_list_secondary_objects_only
+
+Related APIs:
+- GRM_find_relation_type
+- AOM_ask_prop_names
+- AOM_UIF_is_displayable
+- AOM_UIF_ask_name
+- AOM_UIF_ask_value
+
+Header Files:
+- itk/mem.h
+- tccore/aom_prop.h
+- tccore/grm.h
+- tccore/tctype.h
+
+Module:
+GRM (Generic Relationship Management)
+
+Keywords:
+secondary objects, GRM, relation type, GRM_list_secondary_objects_only, related objects, object properties, displayable properties, Teamcenter ITK
+
+Input:
+- primary_object (tag_t) – Primary Teamcenter object.
+- rel_type_name (char *) – Relation type used to retrieve secondary objects.
+
+Output:
+Lists all secondary objects associated with the primary object and displays their available properties.
+
+Code:
+#include <itk/mem.h>
+#include <tccore/aom_prop.h>
+#include <tccore/grm.h>
+#include <tccore/tctype.h>
+
+void list_displayable_properties_with_value(char *indention, tag_t object)
+{
+    logical is_displayable = TRUE;
+    int n_props = 0, ii = 0;
+    char **prop_names = NULL, *disp_name = NULL, *value = NULL;
+
+    IFERR_REPORT(AOM_ask_prop_names(object, &n_props, &prop_names));
+
+    for(ii = 0; ii < n_props; ii++)
+    {
+        IFERR_REPORT(AOM_UIF_is_displayable(object, prop_names[ii], &is_displayable));
+
+        if(is_displayable == TRUE)
+        {
+            value = NULL;
+            IFERR_REPORT(AOM_UIF_ask_name(object, prop_names[ii], &disp_name));
+            IFERR_REPORT(AOM_UIF_ask_value(object, prop_names[ii], &value));
+
+            if((value != NULL) && (strlen(value) > 0))
+            {
+                if(strlen(value) == 1)
+                {
+                    if(strcmp(value, " ") != 0)
+                        fprintf(stdout, "%s %s: %s\n", indention, disp_name, value);
+                }
+                else
+                {
+                    fprintf(stdout, "%s %s: %s\n", indention, disp_name, value);
+                }
+            }
+        }
+    }
+
+    if(prop_names != NULL) MEM_free(prop_names);
+    if(disp_name != NULL) MEM_free(disp_name);
+    if(value != NULL) MEM_free(value);
+}
+
+void list_secondary_objects(tag_t primary_object, char *rel_type_name)
+{
+    ECHO("\n\n list_secondary_objects \n\n");
+
+    tag_t relation_type = NULLTAG;
+
+    if((rel_type_name != NULL) && (strlen(rel_type_name) > 0))
+    {
+        IFERR_REPORT(GRM_find_relation_type(rel_type_name, &relation_type));
+    }
+
+    int n_objects = 0;
+    tag_t *objects = NULL;
+
+    IFERR_REPORT(GRM_list_secondary_objects_only(primary_object, relation_type,
+        &n_objects, &objects));
+
+    ECHO("   n_objects: %d \n", n_objects);
+
+    for(int ii = 0; ii < n_objects; ii++)
+    {
+        list_displayable_properties_with_value("        ", objects[ii]);
+    }
+
+    ECHO(" \n");
+    MEM_free(objects);
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I implement a Teamcenter BMF Item Create or Reference ID extension using ITK?
+
+Alternative Questions:
+- How can I create or reference a Part in a BMF extension?
+- How do I implement the BMF_ITEM_create_or_ref_id BaseAction?
+- How do I construct CreateInput for a Part in Teamcenter?
+- How do I create a Part and Part Revision using TCTYPE APIs?
+- How do I skip or traverse EBOM lines in a BMF extension?
+
+Answer:
+This extension rule determines whether to skip or traverse EBOM lines, checks if a Part already exists, and either returns a reference to the existing Part or constructs the CreateInput required to create a new Part and Part Revision.
+
+Primary API:
+TCTYPE_construct_create_input
+
+Related APIs:
+- TCTYPE_find_type
+- AOM_set_value_string
+- AOM_set_value_tag
+- MEM_alloc
+
+Header Files:
+- ug_va_copy.h
+- me/me.h
+- tccore/aom.h
+- tccore/aom_prop.h
+- tccore/tctype.h
+
+Module:
+TCTYPE (Business Object Creation)
+
+Keywords:
+BMF, Manufacturing, BaseAction, create or reference item, Part, Part Revision, CreateInput, TCTYPE_construct_create_input, EBOM, Teamcenter ITK
+
+Input:
+- METHOD_message_t *msg – Method message.
+- va_list args – Extension arguments including EBOM node, BOM line, create input, and manufacturing key information.
+
+Output:
+Returns either a reference to an existing Part or a CreateInput object for creating a new Part and Part Revision.
+
+Code:
+#include <ug_va_copy.h>
+#include <me/me.h>
+#include <tccore/aom.h>
+#include <tccore/aom_prop.h>
+#include <tccore/tctype.h>
+
+#include <base_utils/IFail.hxx>
+#include <base_utils/TcResultStatus.hxx>
+#include <base_utils/ScopedSmPtr.hxx>
+#include <mld/logging/TcMainLogger.hxx>
+
+using namespace std;
+using namespace Teamcenter;
+using Teamcenter::Main::logger;
+
+int S4_BMF_ITEM_create_or_ref_id(METHOD_message_t* /*msg*/, va_list args)
+{
+    int ifail = ITK_ok;
+    ResultStatus stat;
+
+    va_list largs;
+    va_copy(largs, args);
+
+    tag_t ebom_node = va_arg(largs, tag_t);
+    tag_t ebom_line_node = va_arg(largs, tag_t);
+    char *user_data = va_arg(largs, char*);
+    int* num_mfk_keys = va_arg(largs, int*);
+    char*** mfk_keys = va_arg(largs, char***);
+    char*** mfk_values = va_arg(largs, char***);
+    tag_t* to_be_created_type = va_arg(largs, tag_t*);
+    tag_t* create_input = va_arg(largs, tag_t*);
+
+    va_end(largs);
+
+    tag_t part_item_type = NULLTAG;
+    tag_t part_rev_type = NULLTAG;
+    tag_t item_create_input = NULLTAG;
+    tag_t revision_create_input = NULLTAG;
+
+    try
+    {
+        /* Skip or Traverse EBOM lines */
+        if("Design to be Skipped or Traversed")
+        {
+            *num_mfk_keys = 1;
+            *mfk_keys = (char **)MEM_alloc(sizeof(char *) * (*num_mfk_keys));
+            *mfk_values = (char **)MEM_alloc(sizeof(char *) * (*num_mfk_keys));
+
+            if(*mfk_keys != NULL)
+            {
+                (*mfk_keys)[0] = (char *)MEM_alloc(strlen("SKIP_EBOM_LINES") + 1);
+                (*mfk_values)[0] = (char *)MEM_alloc(2);
+
+                tc_strcpy((*mfk_keys)[0], "SKIP_EBOM_LINES");
+                tc_strcpy((*mfk_values)[0], "1");
+            }
+
+            return ITK_ok;
+        }
+
+        stat = TCTYPE_find_type("Part", NULL, &part_item_type);
+        stat = TCTYPE_construct_create_input(part_item_type, &item_create_input);
+
+        *to_be_created_type = part_item_type;
+
+        if("Part Exists")
+        {
+            stat = AOM_set_value_string(item_create_input, "item_id", "001234");
+            *create_input = item_create_input;
+            return ITK_ok;
+        }
+        else
+        {
+            stat = TCTYPE_find_type("Part Revision", NULL, &part_rev_type);
+            stat = TCTYPE_construct_create_input(part_rev_type, &revision_create_input);
+
+            stat = AOM_set_value_string(revision_create_input, "item_revision_id", "001");
+            stat = AOM_set_value_string(revision_create_input, "object_name", "Test");
+
+            stat = AOM_set_value_string(item_create_input, "item_id", "001234");
+            stat = AOM_set_value_tag(item_create_input, "revision", revision_create_input);
+
+            *create_input = item_create_input;
+            return ITK_ok;
+        }
+    }
+    catch(const IFail &ex)
+    {
+        logger()->error(ex.ifail(), ex.getMessage());
+        cout << ex.getMessage() << endl;
+        cout << "error " << ex.ifail() << endl;
+    }
+
+    return ifail;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I undo a BOM child line assignment in a Teamcenter PostAction using ITK?
+
+Alternative Questions:
+- How can I remove a pasted BOM child line after assignment?
+- How do I use BOM_line_cut in a PostAction?
+- How do I implement a PostAction for fnd0assignChildLine?
+- How do I undo a BOM line paste operation in Teamcenter?
+- How do I save the BOM window after cutting a BOM line?
+
+Answer:
+This PostAction retrieves the source line, target line, and pasted BOM line, displays their details, removes the pasted child line using `BOM_line_cut`, and saves the BOM window to persist the undo operation.
+
+Primary API:
+BOM_line_cut
+
+Related APIs:
+- AOM_ask_value_string
+- BOM_line_ask_window
+- BOM_save_window
+
+Header Files:
+- A2gtac/A2assignChildLinePostAction.hxx
+- string.h
+- ug_va_copy.h
+- tccore/aom_prop.h
+- bom/bom.h
+
+Module:
+BOM
+
+Keywords:
+BOM_line_cut, BOM PostAction, child line assignment, undo paste, BOM window, BOM_save_window, fnd0assignChildLine, Teamcenter ITK
+
+Input:
+- METHOD_message_t *msg – Method message containing the target BOM line.
+- va_list args – Contains the source BOM line, occurrence type, and pasted BOM line.
+
+Output:
+Removes the newly assigned child BOM line and saves the BOM window.
+
+Code:
+#include <A2gtac/A2assignChildLinePostAction.hxx>
+#include <string.h>
+#include <ug_va_copy.h>
+#include <tccore/aom_prop.h>
+#include <bom/bom.h>
+
+#pragma warning(disable: 4100)
+
+int A2assignChildLinePostAction(METHOD_message_t *msg, va_list args)
+{
+    printf("\n BOMLine - fnd0assignChildLine - PostAction \n");
+
+    int ifail = ITK_ok;
+
+    va_list largs;
+    va_copy(largs, args);
+
+    tag_t srcLine = va_arg(largs, tag_t);
+    const char *occTypeName = va_arg(largs, const char*);
+    tag_t *pastedLine = va_arg(largs, tag_t *);
+
+    va_end(largs);
+
+    tag_t targetLine = msg->object_tag;
+
+    char *targetLineName = NULL;
+    ifail = AOM_ask_value_string(targetLine, "object_string", &targetLineName);
+    printf(" Target parent line: %s\n", targetLineName);
+    MEM_free(targetLineName);
+
+    char *srcLineName = NULL;
+    ifail = AOM_ask_value_string(srcLine, "object_string", &srcLineName);
+    printf(" Source line to be pasted: %s\n", srcLineName);
+    MEM_free(srcLineName);
+
+    printf(" Occtype = %s\n", occTypeName ? occTypeName : "NULL");
+
+    char *pastedLineName = NULL;
+    ifail = AOM_ask_value_string(*pastedLine, "object_string", &pastedLineName);
+    printf(" Pasted line: %s\n", pastedLineName);
+    MEM_free(srcLineName);
+
+    ifail = BOM_line_cut(*pastedLine);
+
+    if (ifail == ITK_ok)
+    {
+        tag_t winTag = NULLTAG;
+        ifail = BOM_line_ask_window(msg->object_tag, &winTag);
+        ifail = BOM_save_window(winTag);
+    }
+
+    return ifail;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question:
+How do I create a custom GDE occurrence in Teamcenter using ITK?
+
+Alternative Questions:
+- How can I create a GDEOccurrence object in Teamcenter?
+- How do I replace GDE_create_occurrence using generic Business Object creation?
+- How do I use TCTYPE_create_object to create a GDE occurrence?
+- How do I create a GDE occurrence with CreateInput?
+- How do I set the occurrence type for a GDE occurrence?
+
+Answer:
+This function creates a custom GDEOccurrence object by validating the view type, constructing a CreateInput object, setting the required properties, creating the occurrence, saving it, and assigning its occurrence type.
+
+Primary API:
+TCTYPE_create_object
+
+Related APIs:
+- TCTYPE_ask_type
+- GDE_ask_view_type
+- TCTYPE_construct_create_input
+- AOM_set_value_tag
+- AOM_save_with_extensions
+- GDE_set_occurrence_type
+
+Header Files:
+- tccore/aom.h
+- tccore/aom_prop.h
+- ps/ps.h
+- tccoreext/gde.h
+- tccore/tctype.h
+
+Module:
+GDE
+
+Keywords:
+GDEOccurrence, GDE, create occurrence, CreateInput, TCTYPE_create_object, occurrence type, Business Object creation, Teamcenter ITK
+
+Input:
+- gde_bvr_tag (tag_t) – Parent GDE BVR.
+- child_gde_tag (tag_t) – Child GDE object.
+- child_view_type (tag_t) – Expected child view type.
+- occurrence_type (tag_t) – Occurrence type to assign.
+
+Output:
+Creates a new GDEOccurrence object and returns its tag through `gde_occ_tag`.
+
+Code:
+#include <tccore/aom.h>
+#include <tccore/aom_prop.h>
+#include <ps/ps.h>
+#include <tccoreext/gde.h>
+#include <tccore/tctype.h>
+
+int GDE_create_occurrence_custom(
+    tag_t gde_bvr_tag,
+    tag_t child_gde_tag,
+    tag_t child_view_type,
+    tag_t occurrence_type,
+    tag_t *gde_occ_tag)
+{
+    int ifail = -1;
+    tag_t gdeocctypetag = NULLTAG;
+    tag_t myviewtype = NULLTAG;
+    tag_t gdeocctag = NULLTAG;
+    tag_t boinputtag = NULLTAG;
+
+    ifail = TCTYPE_ask_type("GDEOccurrence", &gdeocctypetag);
+
+    ifail = GDE_ask_view_type(gde_bvr_tag, &myviewtype);
+
+    if (myviewtype != child_view_type)
+    {
+        return -1;
+    }
+
+    ifail = TCTYPE_construct_create_input(gdeocctypetag, &boinputtag);
+
+    ifail = AOM_set_value_tag(boinputtag, "parent_gde_bvr", gde_bvr_tag);
+    ifail = AOM_set_value_tag(boinputtag, "gde_object", child_gde_tag);
+
+    ifail = TCTYPE_create_object(boinputtag, &gdeocctag);
+
+    ifail = AOM_save_with_extensions(gdeocctag);
+
+    ifail = GDE_set_occurrence_type(gdeocctag, occurrence_type);
+
+    *gde_occ_tag = gdeocctag;
+
+    return ifail;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+
+=========================================================
+Question:
+How do I set Master Form properties during Item creation in Teamcenter using ITK?
+
+Alternative Questions:
+- How can I create an Item with a Master Form in Teamcenter?
+- How do I assign a Master Form while creating an Item?
+- How do I use TCTYPE_create_object to create an Item and Master Form?
+- How do I set Master Form properties during Item creation?
+- How do I link an Item Revision Master Form to an Item Revision?
+
+Answer:
+This function creates an Item Revision Master form, sets its properties, creates an Item Revision linked to the Master Form, creates an Item, associates the revision with the Item, and saves the Item.
+
+Primary API:
+TCTYPE_create_object
+
+Related APIs:
+- TCTYPE_find_type
+- TCTYPE_construct_create_input
+- TCTYPE_set_create_display_value
+- AOM_set_value_tag
+- AOM_save
+- ITEM_save_item
+
+Header Files:
+- iostream
+- tccore/aom.h
+- tccore/aom_prop.h
+- tccore/item.h
+- tccore/tctype.h
+- base_utils/IFail.hxx
+- base_utils/ScopedSmPtr.hxx
+- base_utils/TcResultStatus.hxx
+- mld/logging/TcMainLogger.hxx
+
+Module:
+TCTYPE / ITEM
+
+Keywords:
+Master Form, Item creation, Item Revision, ItemRevision Master, CreateInput, TCTYPE_create_object, ITEM_save_item, Teamcenter ITK
+
+Input:
+- No input parameters.
+
+Output:
+Creates an Item Revision Master form, an Item Revision, and an Item with the specified properties.
+
+Code:
+#include <iostream>
+#include <tccore/aom.h>
+#include <tccore/aom_prop.h>
+#include <tccore/item.h>
+#include <tccore/tctype.h>
+#include <base_utils/IFail.hxx>
+#include <base_utils/ScopedSmPtr.hxx>
+#include <base_utils/TcResultStatus.hxx>
+#include <mld/logging/TcMainLogger.hxx>
+
+using namespace std;
+using namespace Teamcenter;
+using Teamcenter::Main::logger;
+
+int create_item()
+{
+    int ifail = ITK_ok;
+    ResultStatus rstat;
+
+    try
+    {
+        tag_t type_tag = NULLTAG;
+        rstat = TCTYPE_find_type("ItemRevision Master", "ItemRevision Master", &type_tag);
+
+        tag_t irmf_create_input_tag = NULLTAG;
+        rstat = TCTYPE_construct_create_input(type_tag, &irmf_create_input_tag);
+
+        const char *form_name[1] = {"123456/A"};
+        rstat = TCTYPE_set_create_display_value(irmf_create_input_tag, "object_name", 1, form_name);
+
+        const char *user_data_1[1] = {"Some Value"};
+        rstat = TCTYPE_set_create_display_value(irmf_create_input_tag, "user_data_1", 1, user_data_1);
+
+        tag_t form_tag = NULLTAG;
+        rstat = TCTYPE_create_object(irmf_create_input_tag, &form_tag);
+        rstat = AOM_save(form_tag);
+
+        rstat = TCTYPE_find_type("A2ItemRevision", "A2ItemRevision", &type_tag);
+
+        tag_t rev_create_input_tag = NULLTAG;
+        rstat = TCTYPE_construct_create_input(type_tag, &rev_create_input_tag);
+
+        rstat = AOM_set_value_tag(rev_create_input_tag, "item_master_tag", form_tag);
+
+        const char *object_desc[] = {"Some Description"};
+        rstat = TCTYPE_set_create_display_value(rev_create_input_tag, "object_desc", 1, object_desc);
+
+        rstat = TCTYPE_find_type("A2Item", "A2Item", &type_tag);
+
+        tag_t item_create_input_tag = NULLTAG;
+        rstat = TCTYPE_construct_create_input(type_tag, &item_create_input_tag);
+
+        const char *item_id[1] = {"123456"};
+        rstat = TCTYPE_set_create_display_value(item_create_input_tag, "item_id", 1, item_id);
+
+        const char *object_name[1] = {"123456"};
+        rstat = TCTYPE_set_create_display_value(item_create_input_tag, "object_name", 1, object_name);
+
+        rstat = AOM_set_value_tag(item_create_input_tag, "revision", rev_create_input_tag);
+
+        tag_t item_tag = NULLTAG;
+        rstat = TCTYPE_create_object(item_create_input_tag, &item_tag);
+
+        rstat = ITEM_save_item(item_tag);
+    }
+    catch(const IFail &e)
+    {
+        ifail = e.ifail();
+        cout << "error " << e.ifail() << endl;
+        cout << e.getMessage() << endl;
+        logger()->error(e.ifail(), e.getMessage().c_str());
+    }
+
+    return ifail;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+===========================================================
+Question:
+How do I retrieve the project team tag from a Teamcenter project object using ITK?
+
+Alternative Questions:
+- How can I get the project_team property of a project in Teamcenter ITK?
+- Which ITK API is used to fetch the project team tag?
+- How do I read a tag property from a Teamcenter project object?
+- How can I access the project team associated with a project using C?
+
+Answer:
+This function retrieves the project team tag associated with a Teamcenter project object. It uses the AOM_ask_value_tag API to read the "project_team" tag property from the project object and stores the result in the output parameter. The retrieved project team tag is then printed for verification.
+
+Primary API:
+AOM_ask_value_tag
+
+Related APIs:
+AOM_ask_value_tags
+AOM_ask_value_string
+AOM_ask_value_int
+
+Header Files:
+<tccore/aom_prop.h>
+
+Module:
+AOM (Application Object Manager)
+
+Keywords:
+Teamcenter, ITK, project, project_team, project team, tag, AOM, AOM_ask_value_tag, property, object property, project object, C API
+
+Code:
+/*HEAD GET_PROJECT_TEAM_TAG CCC ITK */
+#include <tccore/aom_prop.h>
+
+static void get_project_team_tag(tag_t project_tag, tag_t *project_team_tag)
+{
+    IFERR_REPORT(AOM_ask_value_tag(project_tag, "project_team", project_team_tag));
+    ECHO("project_team_tag: %u \n", *project_team_tag);
+}
+=========================================================
+QUESTION END
+=========================================================
+===========================================================
+Question:
+How do I add a named reference to a Teamcenter dataset using ITK?
+
+Alternative Questions:
+- How can I attach a file as a named reference to a dataset in Teamcenter?
+- Which ITK API is used to add a named reference to a dataset?
+- How do I associate an imported file with a dataset using Teamcenter ITK?
+- How can I save a dataset after adding a named reference in C?
+
+Answer:
+This function adds a named reference to a Teamcenter dataset by associating an imported file with the specified reference name. It first refreshes the dataset for modification, adds the named reference using the AE_add_dataset_named_ref API, saves the dataset, and finally unlocks it. This is a common workflow for attaching files such as documents, CAD files, or images to a dataset.
+
+Primary API:
+AE_add_dataset_named_ref
+
+Related APIs:
+AOM_refresh
+AE_save_myself
+AOM_unlock
+
+Header Files:
+<ae/dataset.h>
+<tccore/aom.h>
+
+Module:
+AE (Application Encapsulation)
+
+Keywords:
+Teamcenter, ITK, dataset, named reference, AE_add_dataset_named_ref, imported file, dataset attachment, file reference, AE, AOM, save dataset, unlock dataset, C API
+
+Code:
+static void add_dataset_named_reference(tag_t dataset, char *reference_name,
+    tag_t imported_file)
+{
+
+    ITK_CALL(AOM_refresh(dataset, TRUE));
+
+    ITK_CALL(AE_add_dataset_named_ref(dataset, reference_name, AE_PART_OF,
+        imported_file));
+
+    ITK_CALL(AE_save_myself(dataset));
+    ITK_CALL(AOM_unlock(dataset));
+}
+=========================================================
+QUESTION END
+=========================================================
+===========================================================
+Question:
+How do I describe an assignment list and retrieve its resource lists, profiles, and assigned resources using Teamcenter ITK?
+
+Alternative Questions:
+- How can I use EPM_assignment_list_describe in Teamcenter ITK?
+- How do I retrieve resource list information from an assignment list?
+- How can I list workflow resources, profiles, and actions from an assignment list?
+- How do I inspect the contents of a Teamcenter assignment list using C++?
+
+Answer:
+This function retrieves and displays detailed information about a Teamcenter workflow assignment list. It uses the EPM_assignment_list_describe API to obtain the assignment list name, sharing status, associated process template, and resource lists. For each resource list, it retrieves quorum settings, assigned resources, profiles, and action types using EPM_resource_list_describe. Additional object information such as object string, object type, and UID is also displayed for easier identification.
+
+Primary API:
+EPM_assignment_list_describe
+
+Related APIs:
+EPM_resource_list_describe
+AOM_ask_value_string
+TCTYPE_ask_object_type
+TCTYPE_ask_name
+
+Header Files:
+<epm/epm.h>
+<epm/epm_task_template_itk.h>
+<sa/groupmember.h>
+<tccore/aom_prop.h>
+<tccore/tctype.h>
+
+Module:
+EPM (Enterprise Process Modeling / Workflow)
+
+Keywords:
+Teamcenter, ITK, workflow, assignment list, resource list, EPM_assignment_list_describe, EPM_resource_list_describe, process template, workflow template, resource, profile, action, quorum, object type, UID, AOM, TCTYPE, C++, workflow assignment
+
+Code:
+```cpp
+#include <epm/epm.h>
+#include <epm/epm_task_template_itk.h>
+#include <sa/groupmember.h>
+#include <tccore/aom_prop.h>
+#include <tccore/tctype.h>
+
+void report_logical_value(char *variable_name, logical verdict)
+{
+        if(verdict == TRUE) printf("  %s: true\n", variable_name);
+        if(verdict == FALSE) printf("  %s: false\n", variable_name);
+}
+
+static void describe_assignment_list(tag_t tAssignList)
+{
+    char *list_name = NULL;
+    int desc_length = 0;
+    char **desc_array = NULL;
+    logical is_shared = FALSE;
+    tag_t proc_template = NULLTAG;
+    int resource_list_count = 0;
+    tag_t *templates_array = NULL;
+    tag_t *resource_lists = NULL;
+
+    IFERR_ABORT(EPM_assignment_list_describe(tAssignList, &list_name, &desc_length, &desc_array, &is_shared, &proc_template, &resource_list_count, &templates_array, &resource_lists));
+    printf("\n  list_name: %s \n", list_name);
+    report_logical_value("is_shared", is_shared);
+
+    char *templateName = NULL;
+    IFERR_REPORT(AOM_ask_value_string(proc_template, "template_name", &templateName));
+    printf("  template_name: %s \n", templateName);
+    MEM_free(templateName);
+
+    printf("  resource_list_count: %d \n", resource_list_count);
+    for(int ii = 0; ii < resource_list_count; ii++)
+    {
+        char *object_string = NULL;
+        IFERR_ABORT(AOM_ask_value_string(resource_lists[ii], "object_string", &object_string));
+
+        tag_t type_tag = NULLTAG;
+        IFERR_ABORT(TCTYPE_ask_object_type(resource_lists[ii], &type_tag));
+
+        char type_name[TCTYPE_name_size_c+1] = "";
+        IFERR_ABORT(TCTYPE_ask_name(type_tag, type_name));
+
+        char *uid = NULL;
+        ITK__convert_tag_to_uid(resource_lists[ii], &uid);
+
+        printf("\n\n\t resource_lists[%d]: %s - %s (%s)\n", ii, object_string, type_name, uid);
+
+        int rev_quorum = 0;
+        int ack_quorum = 0;
+        int wait_for_undecided_reviewers = 0;
+        int resource_count = 0;
+        tag_t *resources = NULL;
+        tag_t *profiles = NULL;
+        int *actions = NULL;
+
+        IFERR_ABORT(EPM_resource_list_describe(resource_lists[ii], &rev_quorum, &ack_quorum, &wait_for_undecided_reviewers, &resource_count, &resources, &profiles, &actions));
+
+        printf("\t rev_quorum: %d \n", rev_quorum);
+        printf("\t ack_quorum: %d \n", ack_quorum);
+        printf("\t wait_for_undecided_reviewers: %d \n", wait_for_undecided_reviewers);
+        printf("\n\t\t resource_count: %d \n", resource_count);
+
+        for(int kk = 0; kk < resource_count; kk++)
+        {
+            if (profiles[kk] != NULLTAG)
+            {
+                IFERR_ABORT(AOM_ask_value_string(profiles[kk], "object_string", &object_string));
+                IFERR_ABORT(TCTYPE_ask_object_type(profiles[kk], &type_tag));
+                IFERR_ABORT(TCTYPE_ask_name(type_tag, type_name));
+                ITK__convert_tag_to_uid(profiles[kk], &uid);
+                printf("\n\t\t profiles[%d]: %s - %s (%s)\n", kk, object_string, type_name, uid);
+            }
+
+            if (resources[kk] != NULLTAG)
+            {
+                IFERR_ABORT(AOM_ask_value_string(resources[kk], "object_string", &object_string));
+                IFERR_ABORT(TCTYPE_ask_object_type(resources[kk], &type_tag));
+                IFERR_ABORT(TCTYPE_ask_name(type_tag, type_name));
+                ITK__convert_tag_to_uid(resources[kk], &uid);
+                printf("\t\t resources[%d]: %s - %s (%s)\n", kk, object_string, type_name, uid);
+            }
+
+            printf("\t\t actions[%d]: %d \n", kk, actions[kk]);
+        }
+
+        MEM_free(resources);
+        MEM_free(profiles);
+        MEM_free(actions);
+        MEM_free(object_string);
+        MEM_free(uid);
+    }
+
+    MEM_free(list_name);
+    MEM_free(desc_array);
+    MEM_free(templates_array);
+    MEM_free(resource_lists);
+}
+=========================================================
+DOCUMENT END
+=========================================================
+===========================================================
+Question:
+How do I retrieve the file size of an ImanFile object in Teamcenter ITK?
+
+Alternative Questions:
+- How can I get the file_size property of an ImanFile using Teamcenter ITK?
+- Which ITK API is used to read the file size of an ImanFile?
+- How do I access the file_size property from an ImanFile object in C?
+- How can I retrieve and display an ImanFile's file size using ITK?
+
+Answer:
+This function retrieves the file size of an ImanFile object by first obtaining all available property names using AOM_ask_prop_names. It searches for the "file_size" property and then retrieves its formatted value using AOM_UIF_ask_value. Finally, it frees the allocated memory for the property name array.
+
+Primary API:
+AOM_UIF_ask_value
+
+Related APIs:
+AOM_ask_prop_names
+strcmp
+free_string_array
+
+Header Files:
+<tccore/aom.h>
+<tccore/aom_prop.h>
+
+Module:
+AOM (Application Object Manager)
+
+Keywords:
+Teamcenter, ITK, ImanFile, file size, file_size, AOM_UIF_ask_value, AOM_ask_prop_names, object properties, UIF property, file metadata, C API
+
+Code:
+static void ask_imanfile_file_size(tag_t fileTag, char **file_size)
+{
+    int
+        n_props = 0,
+        ii = 0;
+    char
+        **props = NULL;
+
+    IFERR_REPORT(AOM_ask_prop_names(fileTag, &n_props, &props));
+
+    for (ii = 0; ii < n_props; ii++)
+        if (!strcmp(props[ii], "file_size"))
+            IFERR_REPORT(AOM_UIF_ask_value(fileTag, props[ii], file_size));
+
+    free_string_array(n_props, props);
+}
+=========================================================
+QUESTION END
+=========================================================
+Question: How do I add a named reference to a dataset in Teamcenter using ITK?
+Alternative Questions:
+
+How can I attach a file reference to a dataset?
+How do I link an imported file to a dataset named reference?
+How do I add a part-of reference to a Teamcenter dataset?
+
+Answer: This function adds a named reference of type AE_PART_OF to a dataset, saves the dataset, and unlocks it after the operation.
+Primary API: AE_add_dataset_named_ref
+Related APIs:
+
+AOM_refresh
+AE_save_myself
+AOM_unlock
+
+Header Files:
+
+tccore/aom_prop.h
+ae/ae.h
+
+Module: Dataset Management
+Keywords: dataset, named reference, AE_add_dataset_named_ref, AE_PART_OF, import, attach file
+Input:
+
+dataset (tag_t) — Tag of the target dataset
+reference_name (char*) — Name of the named reference slot
+imported_file (tag_t) — Tag of the file to attach
+
+Output: Attaches the imported file to the dataset under the given named reference slot, saves, and unlocks the dataset.
+Code:
+cstatic void add_dataset_named_reference(tag_t dataset, char *reference_name,
+    tag_t imported_file)
+{
+    ITK_CALL(AOM_refresh(dataset, TRUE));
+    ITK_CALL(AE_add_dataset_named_ref(dataset, reference_name, AE_PART_OF,
+        imported_file));
+    ITK_CALL(AE_save_myself(dataset));
+    ITK_CALL(AOM_unlock(dataset));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I create a persistent stored option set for modular variants in Teamcenter?
+Alternative Questions:
+
+How do I create a stored option set (SOS) in Teamcenter BOM?
+How do I save a variant configuration as a database SOS?
+How do I link a stored option set to an item revision?
+
+Answer: This function creates a persistent stored option set (StoredOptionSet) for a modular variant configuration, sets a variant option value, saves the SOS to the database, and attaches it to the item revision as an IMAN_reference relation.
+Primary API: BOM_sos_db_create
+Related APIs:
+
+BOM_ask_window_top_line
+BOM_line_ask_sos
+BOM_create_variant_config
+BOM_item_ask_option_handle
+BOM_sos_set_entry_string
+AOM_ask_value_tag
+AOM_save
+GRM_find_relation_type
+GRM_create_relation
+GRM_save_relation
+
+Header Files:
+
+bom/bom.h
+tccore/aom_prop.h
+tccore/grm.h
+
+Module: Variant Configuration / BOM Management
+Keywords: stored option set, SOS, BOM, modular variant, variant config, BOM_sos_db_create, persistent SOS, IMAN_reference
+Input:
+
+window (tag_t) — Tag of the BOM window
+opt_name (char*) — Name of the variant option
+value (char*) — Value to set for the variant option
+
+Output: Creates a named stored option set in the database and attaches it to the top-line item revision as an IMAN_reference relation.
+Code:
+cppstatic void create_modular_variant_persistent_sos(tag_t window,
+                char *opt_name, char *value)
+{
+    tag_t top_line = NULLTAG;
+    IFERR_ABORT(BOM_ask_window_top_line(window, &top_line));
+    tag_t rt_sos = NULLTAG;
+    IFERR_ABORT(BOM_line_ask_sos(top_line, &rt_sos));
+    tag_t var_config = NULLTAG;
+    IFERR_ABORT(BOM_create_variant_config(NULLTAG, 1, &rt_sos, &var_config));
+    tag_t item = NULLTAG;
+    IFERR_ABORT(AOM_ask_value_tag(top_line, "bl_item", &item));
+    int opt = 0;
+    IFERR_ABORT(BOM_item_ask_option_handle(window, item, opt_name, &opt));
+    int how_set = BOM_option_set_by_user;
+    IFERR_ABORT(BOM_sos_set_entry_string(rt_sos, opt, "", value, how_set));
+    int opt_name_length = strlen(opt_name) + strlen(value) + 2;
+    char *db_sos_name = NULL;
+    db_sos_name = (char *) MEM_alloc(opt_name_length * sizeof(char));
+    sprintf(db_sos_name, "%s - %s", opt_name, value);
+    tag_t db_sos = NULLTAG;
+    IFERR_ABORT(BOM_sos_db_create(db_sos_name, var_config, &db_sos));
+    IFERR_ABORT(AOM_save(db_sos));
+    MEM_free(db_sos_name);
+    tag_t revision = NULLTAG;
+    IFERR_ABORT(AOM_ask_value_tag(top_line, "bl_revision", &revision));
+    tag_t rel_type = NULLTAG;
+    IFERR_ABORT(GRM_find_relation_type("IMAN_reference", &rel_type));
+    tag_t relation = NULLTAG;
+    IFERR_ABORT(GRM_create_relation(revision, db_sos, rel_type, NULLTAG, &relation));
+    IFERR_ABORT(GRM_save_relation(relation));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve the contents of the current user's Newstuff folder in Teamcenter?
+Alternative Questions:
+
+How do I get all objects in a user's Newstuff folder?
+How do I access the Newstuff folder of the logged-in user?
+How do I list items in the Teamcenter home folder?
+
+Answer: This function retrieves the current POM user, finds their Newstuff folder, and returns all objects contained in it.
+Primary API: AOM_ask_value_tags
+Related APIs:
+
+POM_get_user
+SA_ask_user_newstuff_folder
+
+Header Files:
+
+pom/pom/pom.h
+sa/user.h
+tccore/aom_prop.h
+
+Module: Folder Management / User Management
+Keywords: newstuff folder, home folder, folder contents, POM_get_user, SA_ask_user_newstuff_folder, AOM_ask_value_tags
+Input: None (uses currently logged-in POM user)
+Output:
+
+n_objects (int*) — Number of objects in the Newstuff folder
+objects (tag_t**) — Array of tags of the contained objects
+
+Code:
+cppstatic void get_newstuff_folder_contents(int *n_objects, tag_t** objects)
+{
+    char *user_name_string = NULL;
+    tag_t user_tag = NULLTAG;
+    IFERR_REPORT(POM_get_user(&user_name_string, &user_tag));
+    MEM_free(user_name_string);
+    tag_t folder = NULLTAG;
+    IFERR_REPORT(SA_ask_user_newstuff_folder(user_tag, &folder));
+    IFERR_REPORT(AOM_ask_value_tags(folder, "contents", n_objects, objects));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I disable the assignment of a child BOM line based on occurrence type in Teamcenter?
+Alternative Questions:
+
+How do I restrict paste operations on a BOM line by occurrence type?
+How do I prevent a BOM line assignment if the occurrence type is not MEConsumed?
+How do I implement a pre-action to block fnd0assignChildLine?
+
+Answer: This function is a pre-action handler for the fnd0assignChildLine method. It checks the occurrence type of the source line being pasted and blocks the assignment if the occurrence type is not MEConsumed, returning ME_assignment_not_supported.
+Primary API: AOM_ask_value_string
+Related APIs:
+
+METHOD_message_t
+va_arg
+
+Header Files:
+
+A2gtac/A2disableAssignChildLine.hxx
+tccore/aom_prop.h
+me/me_errors.h
+
+Module: BOM Management / Manufacturing Engineering
+Keywords: BOM line, fnd0assignChildLine, pre-action, occurrence type, MEConsumed, disable assignment, METHOD_message_t
+Input:
+
+msg (METHOD_message_t*) — Method message containing the target BOM line tag
+args (va_list) — Contains source BOM line tag, occurrence type name, paste candidate
+
+Output: Blocks the paste/assignment operation and returns ME_assignment_not_supported if occurrence type is not MEConsumed; otherwise allows the operation.
+Code:
+cppint A2disableAssignChildLine( METHOD_message_t *msg, va_list args )
+{
+    printf("\n BOMLine - fnd0assignChildLine - PreAction \n");
+    int ifail = ITK_ok;
+    va_list largs;
+    va_copy(largs, args);
+    tag_t srcLine = va_arg(largs, tag_t);
+    const char *occTypeName = va_arg(largs, const char*);
+    tag_t *pasteCandidate = va_arg(largs, tag_t *);
+    va_end(largs);
+    tag_t targetLine = msg->object_tag;
+    char* targetLineName = 0;
+    ifail = AOM_ask_value_string(targetLine, "object_string", &targetLineName);
+    printf(" Target parent line: %s\n", targetLineName);
+    MEM_free(targetLineName);
+    char* srcLineName = 0;
+    ifail = AOM_ask_value_string(srcLine, "object_string", &srcLineName);
+    printf(" Source line to be pasted: %s\n", srcLineName);
+    MEM_free(srcLineName);
+    printf(" Occtype = %s\n", occTypeName ? occTypeName : "NULL");
+    if (!occTypeName || strcmp(occTypeName, "MEConsumed"))
+    {
+        pasteCandidate = 0;
+        return ME_assignment_not_supported;
+    }
+    return ifail;
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve and display the object ID string and owning user of a workspace object in Teamcenter?
+Alternative Questions:
+
+How do I get the object name and owner of a Teamcenter workspace object?
+How do I print the object string and owning user of a WSO?
+How do I display ownership information for a Teamcenter object?
+
+Answer: This function retrieves the object ID string and owning user name of a given workspace object and prints them to the output.
+Primary API: WSOM_ask_object_id_string
+Related APIs:
+
+AOM_UIF_ask_value
+
+Header Files:
+
+itk/mem.h
+tccore/aom_prop.h
+tccore/workspaceobject.h
+
+Module: Workspace Object Management
+Keywords: workspace object, WSO, object string, owning user, WSOM_ask_object_id_string, AOM_UIF_ask_value
+Input:
+
+object (tag_t) — Tag of the workspace object
+
+Output: Prints the object ID string and owning user name to the console.
+Code:
+cppvoid report_wso_object_string_and_owning_user(tag_t object)
+{
+    char *object_string = NULL;
+    IFERR_REPORT(WSOM_ask_object_id_string(object, &object_string));
+    char *owning_user = NULL;
+    IFERR_REPORT(AOM_UIF_ask_value(object, "owning_user", &owning_user));
+    ECHO("       %s - %s \n", object_string, owning_user);
+    MEM_free(object_string);
+    MEM_free(owning_user);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I export a backup copy of an ImanFile to the local file system in Teamcenter?
+Alternative Questions:
+
+How do I export a Teamcenter ImanFile to a local path?
+How do I create a backup of a file stored in Teamcenter?
+How do I use IMF_export_file to download a file?
+
+Answer: This function refreshes and locks the ImanFile object, verifies its type is ImanFile, retrieves the original file name, builds a temporary backup path, and exports the file to that path using IMF_export_file.
+Primary API: IMF_export_file
+Related APIs:
+
+AOM_refresh
+IMF_ask_original_file_name
+AOM_unlock
+
+Header Files:
+
+tccore/aom_prop.h
+ae/ae.h
+ss/ss.h
+
+Module: File Management
+Keywords: ImanFile, export file, backup, IMF_export_file, IMF_ask_original_file_name, file system
+Input:
+
+imanfile (tag_t) — Tag of the ImanFile object to export
+
+Output: Exports the file to a local backup path and prints the exported file path to the console.
+Code:
+cstatic void export_backup_imanfile(tag_t imanfile)
+{
+    char backup[SS_MAXPATHLEN], name[IMF_filename_size_c + 1], *type;
+    ITK_CALL(AOM_refresh(imanfile, TRUE));
+    ask_property_value_by_name(imanfile, "Type", &type);
+    if (!strcmp(type, "ImanFile"))
+    {
+        ITK_CALL(IMF_ask_original_file_name(imanfile, name));
+        build_similar_temp_filespec(name, backup);
+        unlink(backup);
+        ITK_CALL(IMF_export_file(imanfile, backup));
+        printf("Exported backup copy: %s\n", backup);
+    }
+    if (type != NULL) MEM_free(type);
+    ITK_CALL(AOM_unlock(imanfile));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve the file size property of an ImanFile object in Teamcenter?
+Alternative Questions:
+
+How do I get the size of a file stored in Teamcenter?
+How do I read the file_size attribute of an ImanFile?
+How do I iterate over ImanFile properties to find file size?
+
+Answer: This function retrieves all property names of the given ImanFile tag, finds the file_size property, and returns its value as a string using AOM_UIF_ask_value.
+Primary API: AOM_ask_prop_names
+Related APIs:
+
+AOM_UIF_ask_value
+
+Header Files:
+
+tccore/aom_prop.h
+
+Module: File Management
+Keywords: ImanFile, file size, file_size, AOM_ask_prop_names, AOM_UIF_ask_value, property
+Input:
+
+fileTag (tag_t) — Tag of the ImanFile object
+
+Output:
+
+file_size (char**) — The file size value as a string
+
+Code:
+cstatic void ask_imanfile_file_size(tag_t fileTag, char **file_size)
+{
+    int n_props = 0, ii = 0;
+    char **props = NULL;
+    IFERR_REPORT(AOM_ask_prop_names(fileTag, &n_props, &props));
+    for (ii = 0; ii < n_props; ii++)
+        if (!strcmp(props[ii], "file_size"))
+            IFERR_REPORT(AOM_UIF_ask_value(fileTag, props[ii], file_size));
+    free_string_array(n_props, props);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I import a file from the operating system into the Teamcenter volume?
+Alternative Questions:
+
+How do I use IMF_import_file to bring a local file into Teamcenter?
+How do I import an external file and save it as an ImanFile?
+How do I get the Teamcenter storage path of an imported file?
+
+Answer: This function determines the file format of a local OS file, imports it into the Teamcenter volume using IMF_import_file, retrieves the storage path of the resulting ImanFile, saves and unlocks it, and returns its tag.
+Primary API: IMF_import_file
+Related APIs:
+
+IMF_ask_volume
+VM_ask_machine_type
+IMF_ask_file_pathname
+AOM_save
+AOM_unlock
+
+Header Files:
+
+tccore/aom_prop.h
+ss/ss.h
+
+Module: File Management
+Keywords: import file, ImanFile, IMF_import_file, volume, file pathname, OS file, IMF_ask_file_pathname
+Input:
+
+os_path_name (char*) — Full path of the local OS file to import
+
+Output:
+
+Returns (tag_t) — Tag of the newly created ImanFile in Teamcenter; prints the import source and destination path.
+
+Code:
+cstatic void ask_imanfile_path(tag_t fileTag, char *path)
+{
+    int machine_type;
+    tag_t volume;
+    IFERR_ABORT(IMF_ask_volume(fileTag, &volume));
+    IFERR_ABORT(VM_ask_machine_type(volume, &machine_type));
+    IFERR_ABORT(IMF_ask_file_pathname(fileTag, machine_type, path));
+}
+
+static tag_t import_os_file(char *os_path_name)
+{
+    int file_type;
+    tag_t file_tag = NULLTAG;
+    char pathname[SS_MAXPATHLEN];
+    IMF_file_t file_descriptor;
+    file_type = ask_file_format(os_path_name);
+    IFERR_ABORT(IMF_import_file(os_path_name, NULL, file_type,
+                 &file_tag, &file_descriptor));
+    ask_imanfile_path(file_tag, pathname);
+    ECHO("imported %s to %s\n", os_path_name, pathname);
+    IFERR_ABORT(AOM_save(file_tag));
+    IFERR_ABORT(AOM_unlock(file_tag));
+    return file_tag;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I get the localized display name of a Teamcenter release status given its real name?
+Alternative Questions:
+
+How do I convert a ReleaseStatus real name to its UI display name?
+How do I get the localized tasktype_name of a status type?
+How do I find the display name for a Teamcenter workflow status?
+
+Answer: This function finds the release status type by its real name using EPM_find_status_type, then retrieves the localized display name for the en_US locale using AOM_UIF_ask_localized_value_string.
+Primary API: EPM_find_status_type
+Related APIs:
+
+AOM_UIF_ask_localized_value_string
+
+Header Files:
+
+epm/epm.h
+tccore/aom_prop.h
+
+Module: Workflow / Release Status Management
+Keywords: release status, display name, localized name, EPM_find_status_type, AOM_UIF_ask_localized_value_string, tasktype_name, en_US
+Input:
+
+real_name (char*) — The internal real name of the release status
+
+Output:
+
+display_name (char**) — The localized display name of the release status
+
+Code:
+cppint get_status_display_name(char *real_name, char **display_name)
+{
+    int ifail = ITK_ok;
+    ResultStatus rstat;
+    try
+    {
+        tag_t status = NULLTAG;
+        rstat = EPM_find_status_type(real_name, &status);
+        char localization_status;
+        logical master;
+        rstat = AOM_UIF_ask_localized_value_string(status, "tasktype_name",
+                    "en_US", display_name, &localization_status, &master);
+    }
+    catch(const IFail &e)
+    {
+        ifail = e.ifail();
+        cout << "error " << e.ifail() << endl;
+        cout << e.getMessage() << endl;
+        logger()->error(e.ifail(), e.getMessage().c_str());
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve primary, secondary, and relation type information from a newly created GRM relation in Teamcenter?
+Alternative Questions:
+
+How do I inspect a new relation object after it is created in Teamcenter?
+How do I get the primary and secondary objects of a GRM relation?
+How do I implement a post-action on GRM relation creation?
+
+Answer: This function is a method extension handler that fires on GRM relation creation. When the relation is newly created, it retrieves the primary object, secondary object, relation type, and user data from the new relation tag.
+Primary API: GRM_ask_primary
+Related APIs:
+
+GRM_ask_secondary
+GRM_ask_relation_type
+AOM_ask_value_tag
+
+Header Files:
+
+tccore/aom_prop.h
+tccore/grm.h
+tccore/grmtype.h
+
+Module: Relation Management
+Keywords: GRM, relation, primary object, secondary object, relation type, GRM_ask_primary, GRM_ask_secondary, method extension, post-action
+Input:
+
+m (METHOD_message_t*) — Method message
+args (va_list) — Contains the new relation tag and isNew flag
+
+Output: Retrieves primary object, secondary object, relation type, and user data tags from the new relation (for use in custom logic).
+Code:
+cppextern DLLAPI int demo_refactoring_grm_create(METHOD_message_t *m, va_list args)
+{
+    int ifail = ITK_ok;
+    va_list largs;
+    va_copy(largs, args);
+    tag_t new_relation = va_arg(largs, tag_t);
+    logical isNew = va_arg(largs, logical);
+    va_end(largs);
+    if(isNew == TRUE)
+    {
+        tag_t primary_object = NULLTAG;
+        IFERR_REPORT(GRM_ask_primary(new_relation, &primary_object));
+        tag_t secondary_object = NULLTAG;
+        IFERR_REPORT(GRM_ask_secondary(new_relation, &secondary_object));
+        tag_t relation_type = NULLTAG;
+        IFERR_REPORT(GRM_ask_relation_type(new_relation, &relation_type));
+        tag_t user_data = NULLTAG;
+        IFERR_REPORT(AOM_ask_value_tag(new_relation, "user_data", &user_data));
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I remove an object from all its references including folders, GRM relations, and EPM tasks in Teamcenter?
+Alternative Questions:
+
+How do I dereference a Teamcenter object from all containers and relations?
+How do I remove an object from folders and workflow tasks?
+How do I clean up all references to a workspace object?
+
+Answer: This function finds all places where a given object is referenced using WSOM_where_referenced, then removes it from each reference — unlinking it from folders using FL_remove, deleting GRM relations using GRM_delete_relation, and removing it from non-completed EPM workflow task attachments using EPM_remove_attachments.
+Primary API: WSOM_where_referenced
+Related APIs:
+
+POM_class_id_of_class
+POM_class_of_instance
+POM_is_descendant
+AOM_refresh
+FL_remove
+AOM_save
+GRM_find_relation_type
+GRM_find_relation
+GRM_delete_relation
+EPM_ask_state
+EPM_ask_state_string
+EPM_remove_attachments
+ITK_set_bypass
+
+Header Files:
+
+epm/epm.h
+pom/pom/pom.h
+tc/folder.h
+tccore/aom.h
+tccore/grm.h
+tccore/grmtype.h
+tccore/tctype.h
+tccore/workspaceobject.h
+
+Module: Relation Management / Folder Management / Workflow
+Keywords: where referenced, dereference, FL_remove, GRM_delete_relation, EPM_remove_attachments, WSOM_where_referenced, folder, EPM task, cleanup
+Input:
+
+object_tag (tag_t) — Tag of the object to dereference
+
+Output: Removes the object from all its folder containers, GRM relations, and non-completed EPM task attachments.
+Code:
+cppstatic logical is_descendant_of_folder(tag_t object_tag)
+{
+    tag_t parent_class = NULLTAG;
+    IFERR_REPORT(POM_class_id_of_class("Folder", &parent_class));
+    tag_t class_tag = NULLTAG;
+    IFERR_REPORT(POM_class_of_instance(object_tag, &class_tag));
+    logical verdict = FALSE;
+    IFERR_REPORT(POM_is_descendant(parent_class, class_tag, &verdict));
+    return verdict;
+}
+
+static void demo_removal_of_certain_reference_types(tag_t object_tag)
+{
+    int n_references = 0;
+    int *levels = NULL;
+    tag_t *reference_tags = NULL;
+    char **relation_type_name = NULL;
+    IFERR_REPORT(WSOM_where_referenced(object_tag, 1, &n_references, &levels,
+        &reference_tags, &relation_type_name));
+    for (int ii = 0; ii < n_references; ii++)
+    {
+        char type_name[WSO_name_size_c + 1] = "";
+        IFERR_REPORT(WSOM_ask_object_type(reference_tags[ii], type_name));
+        if (is_descendant_of_folder(reference_tags[ii]))
+        {
+            tag_t folder = reference_tags[ii];
+            IFERR_REPORT(AOM_refresh(folder, TRUE));
+            IFERR_REPORT(FL_remove(folder, object_tag));
+            IFERR_REPORT(AOM_save(folder));
+            IFERR_REPORT(AOM_refresh(folder, FALSE));
+        }
+        else if ((relation_type_name[ii] != NULL) &&
+            (strlen(relation_type_name[ii]) > 0))
+        {
+            tag_t relation_type_tag = NULLTAG;
+            IFERR_REPORT(GRM_find_relation_type(relation_type_name[ii], &relation_type_tag));
+            tag_t relation_tag = NULLTAG;
+            tag_t primary_object = reference_tags[ii];
+            tag_t second_object = object_tag;
+            IFERR_REPORT(GRM_find_relation(primary_object, second_object,
+                relation_type_tag, &relation_tag));
+            if (relation_tag == NULLTAG)
+            {
+                primary_object = object_tag;
+                second_object = reference_tags[ii];
+                IFERR_REPORT(GRM_find_relation(primary_object, second_object,
+                    relation_type_tag, &relation_tag));
+            }
+            IFERR_REPORT(GRM_delete_relation(relation_tag));
+        }
+        else if(strcmp(type_name, "EPMTask") == 0)
+        {
+            tag_t task = reference_tags[ii];
+            EPM_state_t state;
+            IFERR_REPORT(EPM_ask_state(task, &state));
+            char state_string[WSO_name_size_c + 1] = "";
+            IFERR_REPORT(EPM_ask_state_string(state, state_string));
+            if(strcmp(state_string, "Completed") == 0)
+            {
+                ECHO("\n Can't remove targets of completed jobs! \n");
+            }
+            else
+            {
+                ITK_set_bypass(TRUE);
+                IFERR_REPORT(EPM_remove_attachments(task, 1, &object_tag));
+            }
+        }
+    }
+    if(levels) MEM_free(levels);
+    if(reference_tags) MEM_free(reference_tags);
+    if(relation_type_name) MEM_free(relation_type_name);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve the byte size property of an ImanFile object in Teamcenter?
+Alternative Questions:
+
+How do I get the byte size of a file stored in Teamcenter?
+How do I read the byte_size attribute from an ImanFile?
+How do I find the size in bytes of a Teamcenter managed file?
+
+Answer: This function retrieves all property names of an ImanFile, finds the byte_size property, and returns its value as a string.
+Primary API: AOM_ask_prop_names
+Related APIs:
+
+AOM_UIF_ask_value
+
+Header Files:
+
+tccore/aom_prop.h
+
+Module: File Management
+Keywords: ImanFile, byte size, byte_size, AOM_ask_prop_names, AOM_UIF_ask_value, file property
+Input:
+
+fileTag (tag_t) — Tag of the ImanFile object
+
+Output:
+
+byte_size (char**) — The byte size value as a string
+
+Code:
+cstatic void ask_imanfile_byte_size(tag_t fileTag, char **byte_size)
+{
+    int n_props = 0, ii = 0;
+    char **props = NULL;
+    IFERR_REPORT(AOM_ask_prop_names(fileTag, &n_props, &props));
+    for (ii = 0; ii < n_props; ii++)
+        if (!strcmp(props[ii], "byte_size"))
+            IFERR_REPORT(AOM_UIF_ask_value(fileTag, props[ii], byte_size));
+    free_string_array(n_props, props);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I get the parent BOM line's item ID inside a fnd0assignChildLine extension rule in Teamcenter?
+Alternative Questions:
+
+How do I retrieve the item ID of the parent BOM line in an assign child line handler?
+How do I access the target parent line in a fnd0assignChildLine method extension?
+How do I print the parent BOM line item ID during a child line assignment?
+
+Answer: This function is a method extension handler for fnd0assignChildLine. It extracts the source BOM line, occurrence type name, and new child BOM line tag from the va_list arguments, then retrieves and prints the item ID of the parent (target) BOM line.
+Primary API: AOM_ask_value_string
+Related APIs:
+
+METHOD_message_t
+va_arg
+
+Header Files:
+
+tccore/aom_prop.h
+
+Module: BOM Management
+Keywords: BOM line, fnd0assignChildLine, parent BOM line, bl_item_item_id, item ID, method extension, AOM_ask_value_string
+Input:
+
+msg (METHOD_message_t*) — Contains the parent (target) BOM line tag
+args (va_list) — Contains source BOM line tag, occurrence type name, new child BOM line tag
+
+Output: Prints the item ID of the parent BOM line to the console.
+Code:
+cppint A3BOMLine_fnd0assignChildLine(METHOD_message_t *msg, va_list args)
+{
+    int ifail = ITK_ok;
+    va_list largs;
+    va_copy(largs, args);
+    tag_t sourceBOMLineTag = va_arg(largs, tag_t);
+    char *occTypeName = va_arg(largs, char*);
+    tag_t *newChildBOMLineTag = va_arg(largs, tag_t *);
+    va_end(largs);
+    tag_t parentBOMLineTag = msg->object_tag;
+    char *item_id = NULL;
+    IFERR_REPORT(AOM_ask_value_string(parentBOMLineTag, "bl_item_item_id", &item_id));
+    ECHO("\n\n parentBOMLineTag bl_item_item_id: %s \n", item_id);
+    if (item_id) MEM_free(item_id);
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve all ImanFile named references from a dataset in Teamcenter?
+Alternative Questions:
+
+How do I list all file references attached to a dataset?
+How do I get ImanFile tags from a dataset's named references?
+How do I iterate over dataset named references to find files?
+
+Answer: This function locks the dataset, retrieves all named references, filters for those whose type is ImanFile, and returns their reference names and object tags as parallel arrays.
+Primary API: AE_find_dataset_named_ref
+Related APIs:
+
+AOM_refresh
+AE_ask_dataset_ref_count
+AOM_unlock
+
+Header Files:
+
+tccore/aom_prop.h
+ae/ae.h
+
+Module: Dataset Management
+Keywords: dataset, named reference, ImanFile, AE_find_dataset_named_ref, AE_ask_dataset_ref_count, file reference, dataset files
+Input:
+
+dataset (tag_t) — Tag of the dataset to inspect
+
+Output:
+
+reference_names (char***) — Array of named reference slot names for ImanFile entries
+reference_objects (tag_t**) — Array of ImanFile tags
+Returns (int) — Count of ImanFile named references found
+
+Code:
+cstatic int ask_dataset_imanfile_named_references(tag_t dataset,
+    char ***reference_names, tag_t **reference_objects)
+{
+    int ii, imf_count = 0, reference_count = 0;
+    tag_t prop_tag, reference_object;
+    char reference_name[AE_reference_size_c + 1], *type;
+    AE_reference_type_t reference_type;
+    ITK_CALL(AOM_refresh(dataset, TRUE));
+    ITK_CALL(AE_ask_dataset_ref_count(dataset, &reference_count));
+    if (reference_count > 0)
+    {
+        *reference_names = allocate_string_array(reference_count, AE_reference_size_c + 1);
+        *reference_objects = MEM_alloc(reference_count * sizeof(tag_t));
+        for (ii = 0; ii < reference_count; ii++)
+        {
+            ITK_CALL(AE_find_dataset_named_ref(dataset, ii,
+                reference_name, &reference_type, &reference_object));
+            ask_property_value_by_name(reference_object, "Type", &type);
+            if (!strcmp(type, "ImanFile"))
+            {
+                strcpy((*reference_names)[imf_count], reference_name);
+                (*reference_objects)[imf_count] = reference_object;
+                imf_count++;
+            }
+            if (type != NULL) MEM_free(type);
+        }
+    }
+    ITK_CALL(AOM_unlock(dataset));
+    return imf_count;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve the item revision tag from a BOM line in Teamcenter?
+Alternative Questions:
+
+How do I get the item revision of a BOM line using its item ID and revision ID?
+How do I find a specific item revision from a BOM line tag?
+How do I use ITEM_find_rev to get a revision from a BOM line?
+
+Answer: This function reads the item ID and revision ID string properties from a BOM line, then uses ITEM_find_rev to locate and return the corresponding item revision tag.
+Primary API: ITEM_find_rev
+Related APIs:
+
+AOM_ask_value_string
+
+Header Files:
+
+tccore/aom_prop.h
+item/item.h
+
+Module: Item Management / BOM Management
+Keywords: BOM line, item revision, ITEM_find_rev, bl_item_item_id, bl_rev_item_revision_id, revision tag
+Input:
+
+bom_line (tag_t) — Tag of the BOM line
+
+Output:
+
+Returns (tag_t) — Tag of the item revision associated with the BOM line
+
+Code:
+cstatic tag_t ask_item_revision_from_bom_line(tag_t bom_line)
+{
+    tag_t item_revision = NULLTAG;
+    char *item_id = NULL, *rev_id = NULL;
+    ERROR_CHECK(AOM_ask_value_string(bom_line, "bl_item_item_id", &item_id));
+    ERROR_CHECK(AOM_ask_value_string(bom_line, "bl_rev_item_revision_id", &rev_id));
+    ERROR_CHECK(ITEM_find_rev(item_id, rev_id, &item_revision));
+    if (item_id) MEM_free(item_id);
+    if (rev_id) MEM_free(rev_id);
+    return item_revision;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I retrieve and display all signoff members of a Teamcenter perform signoff task?
+Alternative Questions:
+
+How do I list all users and resource pools in an EPM signoff task?
+How do I get the signoff team members from a workflow task?
+How do I distinguish between group members and resource pools in a signoff?
+
+Answer: This function retrieves all signoff attachments from a perform signoff task, then for each signoff member determines whether it is a group member (prints user ID and person name) or a resource pool (prints the object string).
+Primary API: EPM_ask_attachments
+Related APIs:
+
+EPM_ask_signoff_member
+SA_ask_groupmember_user
+SA_ask_user_identifier
+SA_ask_user_person
+SA_ask_person_name2
+AOM_ask_value_string
+
+Header Files:
+
+tccore/aom_prop.h
+epm/epm.h
+epm/signoff.h
+sa/user.h
+
+Module: Workflow / Signoff Management
+Keywords: signoff, EPM task, perform signoff, signoff member, group member, resource pool, EPM_ask_attachments, EPM_ask_signoff_member, SA_ask_person_name2
+Input:
+
+perform_signoff_task_tag (tag_t) — Tag of the perform signoff EPM task
+
+Output: Prints user ID and person name for group member signoffs, and object string for resource pool signoffs.
+Code:
+cppstatic void report_signoff_team(tag_t perform_signoff_task_tag)
+{
+    int n_signoffs = 0;
+    tag_t *signoffs = NULL;
+    IFERR_REPORT(EPM_ask_attachments(perform_signoff_task_tag,
+        EPM_signoff_attachment, &n_signoffs, &signoffs));
+    for (int ii = 0; ii < n_signoffs; ii++)
+    {
+        tag_t member_tag = NULLTAG;
+        SIGNOFF_TYPE_t member_type_tag;
+        IFERR_ABORT(EPM_ask_signoff_member(signoffs[ii], &member_tag, &member_type_tag));
+        if(member_type_tag == SIGNOFF_GROUPMEMBER)
+        {
+            tag_t user_tag = NULLTAG;
+            IFERR_ABORT(SA_ask_groupmember_user(member_tag, &user_tag));
+            char user_id[SA_user_size_c + 1] = "";
+            IFERR_ABORT(SA_ask_user_identifier(user_tag, user_id));
+            tag_t person_tag = NULLTAG;
+            IFERR_ABORT(SA_ask_user_person(user_tag, &person_tag));
+            char *person_name = NULL;
+            IFERR_ABORT(SA_ask_person_name2(person_tag, &person_name));
+            printf("\t User: %s - Person: %s\n", user_id, person_name);
+            if(person_name) MEM_free(person_name);
+        }
+        else if(member_type_tag == SIGNOFF_RESOURCEPOOL)
+        {
+            char *object_string = NULL;
+            IFERR_REPORT(AOM_ask_value_string(member_tag, "object_string", &object_string));
+            printf("\t Resource Pool: %s \n", object_string);
+            if(object_string) MEM_free(object_string);
+        }
+    }
+    if(signoffs) MEM_free(signoffs);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I find all datasets owned by a specific user in Teamcenter?
+Alternative Questions:
+
+How do I query for datasets belonging to a particular user?
+How do I use POM enquiry to filter datasets by owning user?
+How do I list all datasets that a user owns in Teamcenter?
+
+Answer: This function creates a POM enquiry against the Dataset class filtered by the owning_user attribute, executes it, and reports the object string and owning user for each matching dataset.
+Primary API: POM_create_enquiry_on_tag
+Related APIs:
+
+POM_class_id_of_class
+POM_attr_id_of_attr
+POM_execute_enquiry
+WSOM_ask_object_id_string
+AOM_UIF_ask_value
+
+Header Files:
+
+itk/mem.h
+tccore/aom_prop.h
+tccore/workspaceobject.h
+pom/pom/pom.h
+
+Module: Dataset Management / Query
+Keywords: dataset, owning user, POM enquiry, POM_create_enquiry_on_tag, POM_execute_enquiry, find datasets, user datasets
+Input:
+
+user_tag (tag_t) — Tag of the user whose datasets should be found
+
+Output: Prints the object string and owning user for all datasets owned by the given user.
+Code:
+cppstatic void find_all_dataset_owned_by_user(tag_t user_tag)
+{
+    tag_t dataset_class = NULLTAG;
+    IFERR_ABORT(POM_class_id_of_class("Dataset", &dataset_class));
+    tag_t owning_user_id = NULLTAG;
+    IFERR_ABORT(POM_attr_id_of_attr("owning_user", "Folder", &owning_user_id));
+    tag_t enq = NULLTAG;
+    IFERR_ABORT(POM_create_enquiry_on_tag(dataset_class, owning_user_id,
+        POM_contains, &user_tag, &enq));
+    int no_of_hits = 0;
+    tag_t *tag_list = NULL;
+    IFERR_ABORT(POM_execute_enquiry(enq, &no_of_hits, &tag_list));
+    ECHO("\n  no_of_hits: %d \n", no_of_hits);
+    for (int ii = 0; ii < no_of_hits; ii++)
+        report_wso_object_string_and_owning_user(tag_list[ii]);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I find the real name of a Teamcenter release status given its localized display name?
+Alternative Questions:
+
+How do I convert a ReleaseStatus display name back to its internal real name?
+How do I look up the real name of a status type from its UI label?
+How do I reverse-lookup a Teamcenter release status by its localized name?
+
+Answer: This function iterates over all values in the Fnd0ReleaseStatus LOV, finds the status type matching each real name, retrieves its localized en_US display name, and returns the real name that matches the given display name.
+Primary API: LOV_ask_values_string
+Related APIs:
+
+LOV_find
+EPM_find_status_type
+AOM_UIF_ask_localized_value_string
+
+Header Files:
+
+epm/epm.h
+lov/lov.h
+tccore/aom_prop.h
+
+Module: Workflow / Release Status Management
+Keywords: release status, real name, display name, LOV, Fnd0ReleaseStatus, LOV_find, LOV_ask_values_string, localized name, reverse lookup
+Input:
+
+display_name (char*) — The localized display name of the release status
+
+Output:
+
+real_name (char**) — The internal real name of the matching release status
+
+Code:
+cppint get_status_real_name(char *display_name, char **real_name)
+{
+    int ifail = ITK_ok;
+    ResultStatus rstat;
+    try
+    {
+        int n_LOVs = 0;
+        scoped_smptr<tag_t> LOVs;
+        rstat = LOV_find("Fnd0ReleaseStatus", &n_LOVs, &LOVs);
+        for (int ii = 0; ii < n_LOVs; ii++)
+        {
+            int n_statuses = 0;
+            char **real_names;
+            rstat = LOV_ask_values_string(LOVs[ii], &n_statuses, &real_names);
+            for (int kk = 0; kk < n_statuses; kk++)
+            {
+                tag_t status = NULLTAG;
+                rstat = EPM_find_status_type(real_names[kk], &status);
+                char *loc_name = NULL;
+                char loc_status;
+                logical master;
+                rstat = AOM_UIF_ask_localized_value_string(status, "tasktype_name",
+                            "en_US", &loc_name, &loc_status, &master);
+                if (strcmp(display_name, loc_name) == 0)
+                {
+                    *real_name = (char *)MEM_alloc(sizeof(char) * (strlen(real_names[kk]) + 1));
+                    strcpy(*real_name, real_names[kk]);
+                }
+                if(loc_name) MEM_free(loc_name);
+            }
+            if(real_names) MEM_free(real_names);
+        }
+    }
+    catch(const IFail &e)
+    {
+        ifail = e.ifail();
+        cout << "error " << e.ifail() << endl;
+        cout << e.getMessage() << endl;
+        logger()->error(e.ifail(), e.getMessage().c_str());
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I find all folders that contain a specific object in Teamcenter?
+Alternative Questions:
+
+How do I get the parent folders of a Teamcenter object?
+How do I find which folders an object belongs to?
+How do I query for folders containing a specific tag?
+
+Answer: This function creates a POM enquiry on the Folder class to find all folders whose contents attribute includes the given object tag, executes the enquiry, and prints the object string and owning user for each matching folder.
+Primary API: POM_create_enquiry_on_tags
+Related APIs:
+
+POM_class_id_of_class
+POM_attr_id_of_attr
+POM_execute_enquiry
+WSOM_ask_object_id_string
+AOM_UIF_ask_value
+
+Header Files:
+
+itk/mem.h
+tccore/aom_prop.h
+tccore/workspaceobject.h
+pom/pom/pom.h
+
+Module: Folder Management / Query
+Keywords: folder, find folders, POM_create_enquiry_on_tags, contents, parent folder, folder membership, POM enquiry
+Input:
+
+object_tag (tag_t) — Tag of the object to find folders for
+
+Output: Prints the object string and owning user for all folders that contain the given object.
+Code:
+cppstatic void find_all_folders_of_object(tag_t object_tag)
+{
+    tag_t folder_class = NULLTAG;
+    IFERR_ABORT(POM_class_id_of_class("Folder", &folder_class));
+    tag_t attr_id = NULLTAG;
+    IFERR_ABORT(POM_attr_id_of_attr("contents", "Folder", &attr_id));
+    tag_t enq = NULLTAG;
+    IFERR_ABORT(POM_create_enquiry_on_tags(folder_class, attr_id,
+        POM_contains, 0, 1, &object_tag, &enq));
+    int no_of_hits = 0;
+    tag_t *tag_list = NULL;
+    IFERR_ABORT(POM_execute_enquiry(enq, &no_of_hits, &tag_list));
+    ECHO("\n  no_of_hits: %d \n", no_of_hits);
+    for (int ii = 0; ii < no_of_hits; ii++)
+        report_wso_object_string_and_owning_user(tag_list[ii]);
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I clear a custom form property on copied objects during an item SaveAs operation in Teamcenter?
+Alternative Questions:
+
+How do I reset a form attribute after deep copy in Teamcenter?
+How do I clear a property on all copied form objects during SaveAs?
+How do I implement a post-action on ITEM_deep_copy to modify form properties?
+
+Answer: This function is a post-action handler for the ITEM_deep_copy message. It iterates over all objects created during the deep copy, checks if each is a Form or a descendant of Form using POM_is_descendant, and clears a custom string property (a3_custom_property) on any matching form objects before saving them.
+Primary API: POM_is_descendant
+Related APIs:
+
+POM_class_id_of_class
+POM_class_of_instance
+AOM_set_value_string
+AOM_save
+
+Header Files:
+
+tccore/aom_prop.h
+pom/pom/pom.h
+
+Module: Item Management / Form Management
+Keywords: deep copy, SaveAs, Form, POM_is_descendant, AOM_set_value_string, clear property, ITEM_deep_copy, post-action, form property
+Input:
+
+msg (METHOD_message_t*) — Method message
+args (va_list) — Contains new revision tag, operation string, parent revision tag, copy count, copy info, count of copied objects, and array of copied object tags
+
+Output: Clears the a3_custom_property string property on all Form-type objects created during the deep copy and saves them.
+Code:
+cppint A3ItemRevisionDeepCopyPostAction(METHOD_message_t *msg, va_list args)
+{
+    int ifail;
+    va_list largs;
+    va_copy(largs, args);
+    tag_t new_rev = va_arg(largs, tag_t);
+    char* operation = va_arg(largs, char*);
+    tag_t parent_rev = va_arg(largs, tag_t);
+    int copyCount = va_arg(largs, int);
+    ITEM_deepcopy_info_t* copyInfo = va_arg(largs, ITEM_deepcopy_info_t*);
+    int* count = va_arg(largs, int*);
+    tag_t** copied_objects = va_arg(largs, tag_t**);
+    va_end(largs);
+    for(int ii = 0; ii < copyCount; ii++)
+    {
+        tag_t form_class = NULLTAG;
+        IFERR_REPORT(POM_class_id_of_class("Form", &form_class));
+        tag_t class_tag = NULLTAG;
+        IFERR_REPORT(POM_class_of_instance((*copied_objects)[ii], &class_tag));
+        logical verdict = FALSE;
+        IFERR_REPORT(POM_is_descendant(form_class, class_tag, &verdict));
+        if(verdict == TRUE)
+        {
+            IFERR_REPORT(AOM_set_value_string((*copied_objects)[ii],
+                "a3_custom_property", ""));
+            IFERR_REPORT(AOM_save((*copied_objects)[ii]));
+        }
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I delete a folder and remove it from the current user's home folder in Teamcenter?
+Alternative Questions:
+
+How do I remove a folder from the home folder and delete it permanently?
+How do I empty a folder's contents and then delete it in Teamcenter?
+How do I use AOM_delete to remove a folder object?
+How do I unlink a folder from a user's home folder using ITK?
+
+Answer: This function empties all contents from the given folder, removes it from the current user's home folder, locks it for deletion, and permanently deletes it.
+Primary API: AOM_delete
+Related APIs:
+
+AOM_refresh
+FL_ask_references
+FL_remove
+AOM_save
+POM_get_user
+SA_ask_user_home_folder
+AOM_lock_for_delete
+
+Header Files:
+
+pom/pom/pom.h
+sa/user.h
+tc/folder.h
+tccore/aom.h
+
+Module: Folder Management
+Keywords: delete folder, home folder, FL_remove, AOM_delete, AOM_lock_for_delete, folder contents, SA_ask_user_home_folder
+Input:
+
+folder_tag (tag_t) — Tag of the folder to be deleted
+
+Output: Removes all contents from the folder, unlinks it from the home folder, and permanently deletes it from Teamcenter.
+Code:
+cppstatic void delete_folder_from_home_folder(tag_t folder_tag)
+{
+    int ifail = ITK_ok;
+    ifail = AOM_refresh(folder_tag, TRUE);
+    FL_sort_criteria_t sort = FL_fsc_by_name;
+    int n_contents = 0;
+    tag_t *contents = NULL;
+    ifail = FL_ask_references(folder_tag, sort, &n_contents, &contents);
+    for (int ii = 0; ii < n_contents; ii++)
+    {
+        ifail = FL_remove(folder_tag, contents[ii]);
+    }
+    ifail = AOM_save(folder_tag);
+    ifail = AOM_refresh(folder_tag, FALSE);
+    char *user_name_string = NULL;
+    tag_t user_tag = NULLTAG;
+    ifail = POM_get_user(&user_name_string, &user_tag);
+    MEM_free(user_name_string);
+    tag_t home_folder_tag = NULLTAG;
+    ifail = SA_ask_user_home_folder(user_tag, &home_folder_tag);
+    ifail = AOM_refresh(home_folder_tag, TRUE);
+    ifail = FL_remove(home_folder_tag, folder_tag);
+    ifail = AOM_save(home_folder_tag);
+    ifail = AOM_refresh(home_folder_tag, FALSE);
+    ifail = AOM_lock_for_delete(folder_tag);
+    ifail = AOM_delete(folder_tag);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I send a notification envelope to the initiator of a Teamcenter workflow job?
+Alternative Questions:
+
+How do I notify the workflow initiator using an Envelope object in Teamcenter?
+How do I create and send an internal mail envelope to a user's mailbox?
+How do I get the owning user of a workflow job and send them a message?
+How do I use TCTYPE_create_object to create an Envelope in Teamcenter?
+
+Answer: This function retrieves the initiator of the workflow job associated with the given task, creates an Envelope object with a subject and message body, sets ownership to the initiator, and inserts it into their mailbox.
+Primary API: TCTYPE_create_object
+Related APIs:
+
+EPM_ask_job
+AOM_ask_value_tag
+TCTYPE_find_type
+TCTYPE_construct_create_input
+TCTYPE_set_create_display_value
+AOM_set_value_tags
+AOM_set_ownership
+AOM_save
+AOM_refresh
+AOM_unload
+SA_ask_user_mailbox
+SA_find_group
+FL_insert
+
+Header Files:
+
+tc/tc.h
+tc/tc_startup.h
+epm/epm.h
+sa/sa.h
+tc/folder.h
+tccore/aom.h
+tccore/aom_prop.h
+
+Module: Workflow / Mail / Notification
+Keywords: notify initiator, workflow job, envelope, mailbox, TCTYPE_create_object, EPM_ask_job, SA_ask_user_mailbox, FL_insert, send mail
+Input:
+
+task (tag_t) — Tag of the EPM workflow task
+
+Output: Creates an Envelope object and inserts it into the workflow initiator's mailbox as an internal notification.
+Code:
+cppint notify_initiator(tag_t task)
+{
+    int ifail = ITK_ok;
+    ResultStatus rstat;
+    try
+    {
+        tag_t job = NULLTAG;
+        rstat = EPM_ask_job(task, &job);
+        tag_t initiator = NULLTAG;
+        rstat = AOM_ask_value_tag(job, "owning_user", &initiator);
+        tag_t type = NULLTAG;
+        rstat = TCTYPE_find_type("Envelope", "Envelope", &type);
+        tag_t create_input_tag = NULLTAG;
+        rstat = TCTYPE_construct_create_input(type, &create_input_tag);
+        const char *subject[1] = {"This is the Subject"};
+        rstat = TCTYPE_set_create_display_value(create_input_tag, "object_name", 1, subject);
+        const char *comment[1] = {"This is the message body"};
+        rstat = TCTYPE_set_create_display_value(create_input_tag, "object_desc", 1, comment);
+        int n_receivers = 1;
+        tag_t receivers[1] = {initiator};
+        rstat = AOM_set_value_tags(create_input_tag, "listOfReceivers", n_receivers, receivers);
+        tag_t envelope = NULLTAG;
+        rstat = TCTYPE_create_object(create_input_tag, &envelope);
+        tag_t group = NULLTAG;
+        rstat = SA_find_group("dba", &group);
+        rstat = AOM_refresh(envelope, true);
+        rstat = AOM_set_ownership(envelope, initiator, group);
+        rstat = AOM_save(envelope);
+        rstat = AOM_refresh(envelope, false);
+        rstat = AOM_unload(envelope);
+        tag_t mailbox = NULLTAG;
+        rstat = SA_ask_user_mailbox(initiator, &mailbox);
+        rstat = AOM_refresh(mailbox, true);
+        rstat = FL_insert(mailbox, envelope, 999);
+        rstat = AOM_save(mailbox);
+        rstat = AOM_refresh(mailbox, false);
+        rstat = AOM_unload(mailbox);
+    }
+    catch(const IFail &e)
+    {
+        cout << "error " << e.ifail() << endl;
+        cout << e.getMessage() << endl;
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+
+Question: How do I create a Teamcenter item and its revision using the modern TCTYPE API to replace the deprecated ITEM_create_item function?
+Alternative Questions:
+
+How do I create a new item using TCTYPE_create_object in Teamcenter?
+What is the replacement for the deprecated ITEM_create_item ITK function?
+How do I create an item revision using TCTYPE_construct_create_input?
+How do I save a newly created item and retrieve its latest revision?
+
+Answer: This function builds CreateInput objects for both the item revision and the item using TCTYPE_construct_create_input, sets required properties, creates the item using TCTYPE_create_object with AOM_save_with_extensions, and retrieves the latest revision.
+Primary API: TCTYPE_create_object
+Related APIs:
+
+TCTYPE_find_type
+TCTYPE_construct_create_input
+AOM_set_value_string
+AOM_set_value_tag
+AOM_save_with_extensions
+ITEM_ask_latest_rev
+
+Header Files:
+
+tccore/item.h
+tccore/tctype.h
+tccore/aom.h
+tccore/aom_prop.h
+
+Module: Item Management
+Keywords: create item, ITEM_create_item, deprecated, TCTYPE_create_object, item revision, TCTYPE_construct_create_input, AOM_save_with_extensions, replacement
+Input:
+
+item_id (char*) — Item ID for the new item
+item_name (char*) — Name of the new item
+item_type (char*) — Type name of the item
+rev_id (char*) — Revision ID for the initial revision
+
+Output:
+
+item (tag_t*) — Tag of the newly created item
+rev (tag_t*) — Tag of the latest revision of the created item
+
+Code:
+cppstatic void GTAC_create_item(char *item_id, char *item_name, char *item_type,
+                char *rev_id, tag_t *item, tag_t *rev)
+{
+    char *rev_type_name = NULL;
+    rev_type_name = (char *)MEM_alloc((strlen(item_type) + strlen("Revision") + 1) * sizeof(char));
+    sprintf(rev_type_name, "%sRevision", item_type);
+    tag_t rev_type_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_find_type(rev_type_name, NULL, &rev_type_tag));
+    if (rev_type_name) MEM_free(rev_type_name);
+    tag_t rev_create_input_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_construct_create_input(rev_type_tag, &rev_create_input_tag));
+    IFERR_REPORT(AOM_set_value_string(rev_create_input_tag, "item_revision_id", rev_id));
+    IFERR_REPORT(AOM_set_value_string(rev_create_input_tag, "object_name", item_name));
+    tag_t item_type_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_find_type(item_type, NULL, &item_type_tag));
+    tag_t item_create_input_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_construct_create_input(item_type_tag, &item_create_input_tag));
+    IFERR_REPORT(AOM_set_value_string(item_create_input_tag, "item_id", item_id));
+    IFERR_REPORT(AOM_set_value_string(item_create_input_tag, "object_name", item_name));
+    IFERR_REPORT(AOM_set_value_tag(item_create_input_tag, "revision", rev_create_input_tag));
+    IFERR_REPORT(TCTYPE_create_object(item_create_input_tag, item));
+    IFERR_REPORT(AOM_save_with_extensions(*item));
+    IFERR_REPORT(ITEM_ask_latest_rev(*item, rev));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I create a CompanyLocation object with address properties in Teamcenter using ITK?
+Alternative Questions:
+
+How do I create a new CompanyLocation in Teamcenter?
+How do I set address fields on a Teamcenter CompanyLocation object?
+How do I use TCTYPE_create_object to create a location record?
+
+Answer: This function finds the CompanyLocation type, constructs a CreateInput object, sets the name and address properties (city, street, state), creates the object, and saves it.
+Primary API: TCTYPE_create_object
+Related APIs:
+
+TCTYPE_find_type
+TCTYPE_construct_create_input
+AOM_set_value_string
+AOM_save
+
+Header Files:
+
+tccore/aom.h
+tccore/aom_prop.h
+tccore/tctype.h
+
+Module: Organization Management
+Keywords: CompanyLocation, create location, TCTYPE_create_object, TCTYPE_construct_create_input, address, city, street, state
+Input: None (hardcoded values used in this sample)
+Output: Creates and saves a new CompanyLocation object in Teamcenter with the specified name and address properties.
+Code:
+cppstatic void create_company_location(void)
+{
+    tag_t type_tag = NULLTAG;
+    IFERR_REPORT(TCTYPE_find_type("CompanyLocation", "", &type_tag));
+    tag_t create_input = NULL;
+    IFERR_ABORT(TCTYPE_construct_create_input(type_tag, &create_input));
+    IFERR_REPORT(AOM_set_value_string(create_input, "object_name",
+        "Siemens Product Lifecycle Management Software Inc"));
+    IFERR_REPORT(AOM_set_value_string(create_input, "city", "Cypress"));
+    IFERR_REPORT(AOM_set_value_string(create_input, "street", "10824 Hope Street"));
+    IFERR_REPORT(AOM_set_value_string(create_input, "state_province", "CA"));
+    tag_t company_location = NULLTAG;
+    IFERR_REPORT(TCTYPE_create_object(create_input, &company_location));
+    IFERR_REPORT(AOM_save(company_location));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I create a GRM relation with a required custom property in Teamcenter using TCTYPE?
+Alternative Questions:
+
+How do I create a relation and set a mandatory property on it in Teamcenter?
+How do I use TCTYPE_construct_create_input to create a relation with properties?
+How do I set primary and secondary objects on a CreateInput for a relation?
+
+Answer: This function creates an A2ImanRelation relation object between two Teamcenter objects using TCTYPE_construct_create_input, sets the primary object, secondary object, relation type, and a required custom string property, then saves the relation.
+Primary API: TCTYPE_create_object
+Related APIs:
+
+TCTYPE_find_type
+TCTYPE_construct_create_input
+AOM_set_value_tag
+AOM_set_value_string
+AOM_save
+
+Header Files:
+
+tccore/aom.h
+tccore/aom_prop.h
+tccore/tctype.h
+
+Module: Relation Management
+Keywords: create relation, required property, TCTYPE_create_object, A2ImanRelation, primary object, secondary object, AOM_set_value_string, GRM
+Input:
+
+primary_object (tag_t) — Tag of the primary object in the relation
+secondary_object (tag_t) — Tag of the secondary object in the relation
+relation_type (tag_t) — Tag of the relation type
+
+Output: Creates and saves a new relation object with the required custom property set.
+Code:
+cppstatic void create_relation_with_required_property(tag_t primary_object,
+        tag_t secondary_object, tag_t relation_type)
+{
+    tag_t grm_type = NULLTAG;
+    IFERR_REPORT(TCTYPE_find_type("A2ImanRelation", NULL, &grm_type));
+    tag_t grm_create_input = NULLTAG;
+    IFERR_REPORT(TCTYPE_construct_create_input(grm_type, &grm_create_input));
+    IFERR_REPORT(AOM_set_value_tag(grm_create_input, "primary_object", primary_object));
+    IFERR_REPORT(AOM_set_value_tag(grm_create_input, "secondary_object", secondary_object));
+    IFERR_REPORT(AOM_set_value_tag(grm_create_input, "relation_type", relation_type));
+    IFERR_REPORT(AOM_set_value_string(grm_create_input, "a2_required_prop", "some string"));
+    tag_t relation = NULLTAG;
+    IFERR_REPORT(TCTYPE_create_object(grm_create_input, &relation));
+    IFERR_REPORT(AOM_save(relation));
+}
+
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I create a TraceLink relation between two objects in Teamcenter using ITK?
+Alternative Questions:
+
+How do I link two objects using FND_TraceLink in Teamcenter?
+How do I create a traceability link between a primary and secondary object?
+How do I use TCTYPE_create_object to establish a TraceLink?
+
+Answer: This function finds the FND_TraceLink type, constructs a CreateInput object, sets the primary object, secondary object, and relation type, creates the TraceLink, and saves it.
+Primary API: TCTYPE_create_object
+Related APIs:
+
+TCTYPE_find_type
+TCTYPE_construct_create_input
+AOM_set_value_tag
+AOM_save
+
+Header Files:
+
+tccore/aom.h
+tccore/aom_prop.h
+tccore/tctype.h
+
+Module: Relation Management / Requirements Management
+Keywords: TraceLink, FND_TraceLink, traceability, TCTYPE_create_object, primary object, secondary object, create relation, TCTYPE_construct_create_input
+Input:
+
+primary_object (tag_t) — Tag of the primary object in the tracelink
+secondary_object (tag_t) — Tag of the secondary object in the tracelink
+
+Output: Creates and saves a new FND_TraceLink relation between the two given objects.
+Code:
+cppstatic void create_tracelink(tag_t primary_object, tag_t secondary_object)
+{
+    tag_t type = NULLTAG;
+    IFERR_REPORT(TCTYPE_find_type("FND_TraceLink", NULL, &type));
+    tag_t type_create_input = NULLTAG;
+    IFERR_REPORT(TCTYPE_construct_create_input(type, &type_create_input));
+    IFERR_REPORT(AOM_set_value_tag(type_create_input, "primary_object", primary_object));
+    IFERR_REPORT(AOM_set_value_tag(type_create_input, "secondary_object", secondary_object));
+    IFERR_REPORT(AOM_set_value_tag(type_create_input, "relation_type", type));
+    tag_t tracelink = NULLTAG;
+    IFERR_REPORT(TCTYPE_create_object(type_create_input, &tracelink));
+    IFERR_REPORT(AOM_save(tracelink));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I grant write access to all users (World) on a dataset in Teamcenter using ITK?
+Alternative Questions:
+
+How do I add a WRITE privilege for the World group on a Teamcenter object?
+How do I modify the ACL of a dataset to grant access?
+How do I use AM_grant_privilege to set access control in Teamcenter?
+How do I save an ACL change on a Teamcenter object?
+
+Answer: This function locks the dataset for modification, finds the World access group and the WRITE privilege, grants write access to World on the dataset, saves the ACL, and saves the dataset itself.
+Primary API: AM_grant_privilege
+Related APIs:
+
+AOM_refresh
+AM_find_named_tag
+AM_find_privilege
+AM_save_acl
+AE_save_myself
+AOM_unlock
+
+Header Files:
+
+ae/dataset.h
+sa/am.h
+
+Module: Access Control / Dataset Management
+Keywords: ACL, access control, grant privilege, WRITE, World, AM_grant_privilege, AM_save_acl, dataset security
+Input:
+
+dataset_tag (tag_t) — Tag of the dataset to modify
+
+Output: Grants WRITE access to the World group on the dataset and saves the updated ACL.
+Code:
+cppstatic int grant_access(tag_t dataset_tag)
+{
+    int ifail = ITK_ok;
+    tag_t world_tag = NULLTAG;
+    tag_t write_prev = NULLTAG;
+    ifail = AOM_refresh(dataset_tag, POM_modify_lock);
+    if (ifail != ITK_ok) return ifail;
+    ifail = AM_find_named_tag("World", &world_tag);
+    if (ifail != ITK_ok) { AOM_unlock(dataset_tag); return ifail; }
+    ifail = AM_find_privilege("WRITE", &write_prev);
+    if (ifail != ITK_ok) { AOM_unlock(dataset_tag); return ifail; }
+    ifail = AM_grant_privilege(dataset_tag, world_tag, write_prev);
+    if (ifail != ITK_ok) { AOM_unlock(dataset_tag); return ifail; }
+    ifail = AM_save_acl(dataset_tag);
+    if (ifail != ITK_ok) { AOM_unlock(dataset_tag); return ifail; }
+    ifail = AE_save_myself(dataset_tag);
+    if (ifail != ITK_ok) { AOM_unlock(dataset_tag); return ifail; }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I replace the design representation of a part revision with a new design revision in Teamcenter?
+Alternative Questions:
+
+How do I swap the TC_Primary_Design_Representation relation to a new design?
+How do I update TC_Is_Represented_By and TC_Primary_Design_Representation relations?
+How do I delete old design relations and create new ones on a part revision?
+
+Answer: This function removes the existing TC_Primary_Design_Representation and TC_Is_Represented_By relations between a part revision and an old design revision, then creates the same two relation types pointing to a new design revision, and saves all three objects.
+Primary API: GRM_create_relation
+Related APIs:
+
+GRM_find_relation_type
+GRM_find_relation
+GRM_delete_relation
+GRM_save_relation
+AOM_refresh
+AOM_save
+
+Header Files:
+
+tccore/aom.h
+tccore/grm.h
+
+Module: Relation Management / Design Management
+Keywords: design representation, TC_Primary_Design_Representation, TC_Is_Represented_By, GRM_create_relation, GRM_delete_relation, replace relation, part revision
+Input:
+
+partRevTag (tag_t) — Tag of the part revision
+oldDesignRevTag (tag_t) — Tag of the old design revision to be replaced
+newDesignRevTag (tag_t) — Tag of the new design revision
+
+Output: Replaces both design representation relations on the part revision to point to the new design revision and saves all affected objects.
+Code:
+cppstatic void replace_design_representation(tag_t partRevTag, tag_t oldDesignRevTag,
+    tag_t newDesignRevTag)
+{
+    int ifail = ITK_ok;
+    tag_t priDesRepTypeTag = NULLTAG;
+    ifail = GRM_find_relation_type("TC_Primary_Design_Representation", &priDesRepTypeTag);
+    tag_t isRepByTypeTag = NULLTAG;
+    ifail = GRM_find_relation_type("TC_Is_Represented_By", &isRepByTypeTag);
+    ifail = AOM_refresh(partRevTag, TRUE);
+    ifail = AOM_refresh(oldDesignRevTag, TRUE);
+    ifail = AOM_refresh(newDesignRevTag, TRUE);
+    tag_t relationTag = NULLTAG;
+    ifail = GRM_find_relation(partRevTag, oldDesignRevTag, priDesRepTypeTag, &relationTag);
+    ifail = GRM_delete_relation(relationTag);
+    relationTag = NULLTAG;
+    ifail = GRM_find_relation(partRevTag, oldDesignRevTag, isRepByTypeTag, &relationTag);
+    ifail = GRM_delete_relation(relationTag);
+    relationTag = NULLTAG;
+    ifail = GRM_create_relation(partRevTag, newDesignRevTag, priDesRepTypeTag, NULLTAG, &relationTag);
+    ifail = GRM_save_relation(relationTag);
+    relationTag = NULLTAG;
+    ifail = GRM_create_relation(partRevTag, newDesignRevTag, isRepByTypeTag, NULLTAG, &relationTag);
+    ifail = GRM_save_relation(relationTag);
+    ifail = AOM_save(partRevTag);
+    ifail = AOM_save(oldDesignRevTag);
+    ifail = AOM_save(newDesignRevTag);
+    ifail = AOM_refresh(partRevTag, FALSE);
+    ifail = AOM_refresh(oldDesignRevTag, FALSE);
+    ifail = AOM_refresh(newDesignRevTag, FALSE);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I replace an existing named reference file in a Teamcenter dataset with a new file?
+Alternative Questions:
+
+How do I update a dataset's named reference to point to a new file?
+How do I use AE_replace_dataset_named_ref to swap a file in a dataset?
+How do I replace an ImanFile in a dataset and delete the old file?
+How do I use IMF_replace_file_and_get_new_tag in Teamcenter?
+
+Answer: This function acquires file access on the old file, replaces it with the new file using IMF_replace_file_and_get_new_tag, updates the dataset's named reference to the new file tag using AE_replace_dataset_named_ref, saves the dataset, releases file access, and deletes the old file.
+Primary API: AE_replace_dataset_named_ref
+Related APIs:
+
+IMF_get_file_access
+AOM_lock
+IMF_replace_file_and_get_new_tag
+AE_save_myself
+AOM_unload
+IMF_release_file_access
+AOM_lock_for_delete
+AOM_delete
+
+Header Files:
+
+ae/dataset.h
+sa/tcfile.h
+tccore/aom.h
+sa/tcfile_cache.h
+
+Module: Dataset Management / File Management
+Keywords: replace named reference, AE_replace_dataset_named_ref, IMF_replace_file_and_get_new_tag, dataset file, named reference, replace file, ImanFile
+Input:
+
+dataset_tag (tag_t) — Tag of the dataset containing the named reference
+old_file (tag_t) — Tag of the existing ImanFile to be replaced
+new_file_path (char*) — Local file system path of the new file
+ref_name (char*) — Name of the named reference slot
+
+Output: Replaces the named reference in the dataset with the new file, saves the dataset, and deletes the old ImanFile.
+Code:
+cppstatic void replace_dataset_named_reference(tag_t dataset_tag, tag_t old_file,
+            char *new_file_path, char *ref_name)
+{
+    IMF_file_data_p_t file_data;
+    IFERR_REPORT(IMF_get_file_access(old_file, 0, &file_data));
+    tag_t new_file_tag = NULLTAG;
+    IFERR_REPORT(AOM_lock(old_file));
+    IFERR_REPORT(IMF_replace_file_and_get_new_tag(old_file, new_file_path, FALSE, &new_file_tag));
+    IFERR_REPORT(AOM_lock(dataset_tag));
+    IFERR_REPORT(AE_replace_dataset_named_ref(dataset_tag, old_file, ref_name,
+        AE_PART_OF, new_file_tag));
+    IFERR_REPORT(AE_save_myself(dataset_tag));
+    IFERR_REPORT(AOM_unload(dataset_tag));
+    IFERR_REPORT(IMF_release_file_access(&file_data));
+    IFERR_REPORT(AOM_lock_for_delete(old_file));
+    IFERR_REPORT(AOM_delete(old_file));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I create a Bill of Process (BOP) window and add an operation line to it in Teamcenter?
+Alternative Questions:
+
+How do I use ME_create_bop_window to set up a manufacturing BOP view?
+How do I add a child BOM line to a BOP window in Teamcenter?
+How do I set a configuration rule on a BOP window?
+How do I create a BOM view and BOM view revision for a process in Teamcenter?
+
+Answer: This function creates a BOP window, sets a configuration rule, sets the top line to the given process, creates a BOM view and BOM view revision if none exist, adds the operation as a child line, saves and closes the window.
+Primary API: ME_create_bop_window
+Related APIs:
+
+AOM_refresh
+CFM_find
+BOM_set_window_config_rule
+BOM_set_window_top_line
+ITEM_list_bom_views
+PS_create_bom_view
+PS_create_bvr
+AOM_save
+BOM_line_add
+BOM_save_window
+BOM_close_window
+AOM_unload
+
+Header Files:
+
+bom/bom.h
+cfm/cfm.h
+me/me.h
+ps/ps.h
+tccore/aom.h
+tccore/item.h
+
+Module: Manufacturing / BOM Management
+Keywords: BOP window, ME_create_bop_window, BOM line, BOM view, BVR, process, operation, BOM_line_add, manufacturing
+Input:
+
+tProcess (tag_t) — Tag of the manufacturing process
+tProcessRevision (tag_t) — Tag of the process revision
+tOperation (tag_t) — Tag of the operation to add as a child line
+tOperationRevision (tag_t) — Tag of the operation revision
+
+Output: Creates a BOP window with the process as the top line and the operation as a child line, then saves and closes the window.
+Code:
+cppstatic void create_bop_window(tag_t tProcess, tag_t tProcessRevision,
+    tag_t tOperation, tag_t tOperationRevision)
+{
+    IFERR_REPORT(AOM_refresh(tProcess, TRUE));
+    tag_t tWindow = NULLTAG;
+    IFERR_REPORT(ME_create_bop_window(&tWindow));
+    tag_t tRule = NULLTAG;
+    IFERR_REPORT(CFM_find("Latest Working", &tRule));
+    IFERR_REPORT(BOM_set_window_config_rule(tWindow, tRule));
+    tag_t tTopLine = NULLTAG;
+    IFERR_REPORT(BOM_set_window_top_line(tWindow, tProcess, NULLTAG, NULLTAG, &tTopLine));
+    int iNumBVs = 0;
+    tag_t *ptBVs = NULL;
+    IFERR_REPORT(ITEM_list_bom_views(tProcess, &iNumBVs, &ptBVs));
+    if (iNumBVs == 0)
+    {
+        tag_t tBv = NULLTAG;
+        IFERR_REPORT(PS_create_bom_view(NULLTAG, "", "", tProcess, &tBv));
+        IFERR_REPORT(AOM_save(tBv));
+        tag_t tBvr = NULLTAG;
+        IFERR_REPORT(PS_create_bvr(tBv, "", "", false, tProcessRevision, &tBvr));
+        IFERR_REPORT(AOM_save(tBvr));
+        IFERR_REPORT(AOM_save(tProcess));
+    }
+    if (ptBVs) MEM_free(ptBVs);
+    tag_t tChildLine = NULLTAG;
+    IFERR_REPORT(BOM_line_add(tTopLine, tOperation, tOperationRevision, NULLTAG, &tChildLine));
+    IFERR_REPORT(BOM_save_window(tWindow));
+    IFERR_REPORT(BOM_close_window(tWindow));
+    IFERR_REPORT(AOM_refresh(tProcess, FALSE));
+    IFERR_REPORT(AOM_unload(tProcess));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I delete a named reference from a dataset and permanently remove the associated ImanFile in Teamcenter?
+Alternative Questions:
+
+How do I remove a named reference file from a Teamcenter dataset?
+How do I use AE_remove_dataset_named_ref_by_tag to delete a reference?
+How do I purge dataset revisions and delete a named reference?
+How do I delete an ImanFile after removing it from a dataset?
+
+Answer: This function locks the dataset, exports a backup of the reference file, purges dataset revisions, removes the named reference from the dataset, saves it, unlocks it, then locks and permanently deletes the reference object.
+Primary API: AE_remove_dataset_named_ref_by_tag
+Related APIs:
+
+AOM_refresh
+AE_purge_dataset_revs
+AE_save_myself
+AOM_unlock
+AOM_lock_for_delete
+IMF_ask_file_pathname
+AOM_delete
+
+Header Files:
+
+tccore/aom_prop.h
+ae/ae.h
+ss/ss.h
+
+Module: Dataset Management / File Management
+Keywords: delete named reference, AE_remove_dataset_named_ref_by_tag, AE_purge_dataset_revs, ImanFile, dataset, AOM_delete, remove reference
+Input:
+
+dataset (tag_t) — Tag of the dataset containing the named reference
+reference_name (char*) — Name of the named reference slot to remove
+reference_object (tag_t) — Tag of the ImanFile to delete
+
+Output: Removes the named reference from the dataset and permanently deletes the associated ImanFile; prints the deleted file path.
+Code:
+cstatic void delete_dataset_named_reference(tag_t dataset, char *reference_name,
+    tag_t reference_object)
+{
+    char backup[SS_MAXPATHLEN], name[IMF_filename_size_c + 1],
+         pathname[SS_MAXPATHLEN], *type;
+    ITK_CALL(AOM_refresh(dataset, TRUE));
+    export_backup_imanfile(reference_object);
+    ITK_CALL(AE_purge_dataset_revs(dataset));
+    ITK_CALL(AE_remove_dataset_named_ref_by_tag(dataset, reference_name, reference_object));
+    ITK_CALL(AE_save_myself(dataset));
+    ITK_CALL(AOM_unlock(dataset));
+    ITK_CALL(AOM_lock_for_delete(reference_object));
+    ITK_CALL(IMF_ask_file_pathname(reference_object, SS_MACHINE_TYPE, pathname));
+    printf("Deleted: %s\n", pathname);
+    ITK_CALL(AOM_delete(reference_object));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I create and send an internal mail envelope to a user's mailbox in Teamcenter without using the deprecated MAIL API?
+Alternative Questions:
+
+What is the replacement for the deprecated MAIL_create_envelope in Teamcenter?
+How do I send an internal Teamcenter message using TCTYPE_create_object?
+How do I insert an envelope into a user's mailbox using FL_insert?
+How do I create an Envelope object with subject and body in Teamcenter ITK?
+
+Answer: This function creates an Envelope object using TCTYPE_create_object, sets the subject, message body, and receiver, sets ownership, saves it, and inserts it into the target user's mailbox — replacing the deprecated MAIL_create_envelope approach.
+Primary API: TCTYPE_create_object
+Related APIs:
+
+SA_find_user
+SA_find_group
+SA_ask_user_mailbox
+TCTYPE_find_type
+TCTYPE_construct_create_input
+TCTYPE_set_create_display_value
+AOM_set_value_tags
+AOM_set_ownership
+AOM_refresh
+AOM_save
+AOM_unload
+FL_insert
+
+Header Files:
+
+tc/tc.h
+tc/tc_startup.h
+epm/epm.h
+sa/sa.h
+tc/folder.h
+tccore/aom.h
+tccore/aom_prop.h
+
+Module: Mail / Notification
+Keywords: envelope, send mail, MAIL_create_envelope, deprecated, TCTYPE_create_object, mailbox, FL_insert, SA_ask_user_mailbox, notification
+Input: None (hardcoded user "infodba" and group "dba" used in this sample)
+Output: Creates an Envelope object with a subject and message body and inserts it into the target user's mailbox.
+Code:
+cppint create_envelope_and_send_mail()
+{
+    int ifail = ITK_ok;
+    ResultStatus rstat;
+    try
+    {
+        tag_t user = NULLTAG;
+        rstat = SA_find_user("infodba", &user);
+        tag_t group = NULLTAG;
+        rstat = SA_find_group("dba", &group);
+        tag_t mailbox = NULLTAG;
+        rstat = SA_ask_user_mailbox(user, &mailbox);
+        tag_t type = NULLTAG;
+        rstat = TCTYPE_find_type("Envelope", "Envelope", &type);
+        tag_t create_input_tag = NULLTAG;
+        rstat = TCTYPE_construct_create_input(type, &create_input_tag);
+        const char *subject[1] = {"This is the Subject"};
+        rstat = TCTYPE_set_create_display_value(create_input_tag, "object_name", 1, subject);
+        const char *comment[1] = {"This is the message body"};
+        rstat = TCTYPE_set_create_display_value(create_input_tag, "object_desc", 1, comment);
+        int n_receivers = 1;
+        tag_t receivers[1] = {user};
+        rstat = AOM_set_value_tags(create_input_tag, "listOfReceivers", n_receivers, receivers);
+        tag_t envelope = NULLTAG;
+        rstat = TCTYPE_create_object(create_input_tag, &envelope);
+        rstat = AOM_refresh(envelope, true);
+        rstat = AOM_set_ownership(envelope, user, group);
+        rstat = AOM_save(envelope);
+        rstat = AOM_refresh(envelope, false);
+        rstat = AOM_unload(envelope);
+        rstat = AOM_refresh(mailbox, true);
+        rstat = FL_insert(mailbox, envelope, 999);
+        rstat = AOM_save(mailbox);
+        rstat = AOM_refresh(mailbox, false);
+        rstat = AOM_unload(mailbox);
+    }
+    catch(const IFail &e)
+    {
+        cout << "error " << e.ifail() << endl;
+        cout << e.getMessage() << endl;
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I delete all rows from a table property on a Teamcenter object using ITK?
+Alternative Questions:
+
+How do I clear all rows from a Teamcenter table attribute?
+How do I use AOM_delete_table_rows to remove all rows from a table property?
+How do I check out, modify table rows, and check in a Teamcenter object?
+
+Answer: This function checks out the object, locks it, retrieves the total number of rows in the table property, deletes all rows starting from index 0, saves the object, unlocks it, and checks it back in.
+Primary API: AOM_delete_table_rows
+Related APIs:
+
+RES_checkout
+AOM_lock
+AOM_ask_table_rows
+AOM_save
+AOM_unlock
+RES_checkin
+
+Header Files:
+
+base_utils/IFail.hxx
+base_utils/ScopedSmPtr.hxx
+base_utils/TcResultStatus.hxx
+
+Module: Property Management
+Keywords: table property, delete rows, AOM_delete_table_rows, AOM_ask_table_rows, checkout, checkin, table attribute
+Input:
+
+object_tag (tag_t) — Tag of the object containing the table property
+
+Output: Removes all rows from the a2_Paint_Colors_Table table property and saves the object.
+Code:
+cppint delete_table_property_rows(tag_t object_tag)
+{
+    int ifail = ITK_ok;
+    ResultStatus rstat;
+    try
+    {
+        rstat = RES_checkout(object_tag, "auto checkout", "", "C:\\temp", RES_EXCLUSIVE_RESERVE);
+        rstat = AOM_lock(object_tag);
+        int n_rows = 0;
+        scoped_smptr<tag_t> rows;
+        rstat = AOM_ask_table_rows(object_tag, "a2_Paint_Colors_Table", &n_rows, &rows);
+        rstat = AOM_delete_table_rows(object_tag, "a2_Paint_Colors_Table", 0, n_rows);
+        rstat = AOM_save(object_tag);
+        rstat = AOM_unlock(object_tag);
+        rstat = RES_checkin(object_tag);
+    }
+    catch(const IFail &e)
+    {
+        cout << "error " << e.ifail() << endl;
+        cout << e.getMessage() << endl;
+    }
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I list all displayable properties that have a non-empty value on a Teamcenter object?
+Alternative Questions:
+
+How do I print only populated displayable properties of a Teamcenter object?
+How do I filter and display non-empty property values from a workspace object?
+How do I use AOM_UIF_is_displayable to check if a property is visible?
+How do I iterate over properties and skip blank or whitespace values?
+
+Answer: This function retrieves all property names of the object, checks if each is displayable using AOM_UIF_is_displayable, and prints the display name and value only for properties that have a non-empty, non-whitespace value.
+Primary API: AOM_UIF_is_displayable
+Related APIs:
+
+AOM_ask_prop_names
+AOM_UIF_ask_name
+AOM_UIF_ask_value
+
+Header Files:
+
+tccore/aom_prop.h
+
+Module: Property Management
+Keywords: displayable properties, AOM_UIF_is_displayable, AOM_ask_prop_names, AOM_UIF_ask_value, non-empty value, property display, list properties
+Input:
+
+indention (char*) — Indentation string for formatting output
+object (tag_t) — Tag of the object to inspect
+
+Output: Prints all displayable property names and their non-empty values to stdout with the given indentation.
+Code:
+cvoid list_displayable_properties_with_value(char *indention, tag_t object)
+{
+    logical is_displayable = TRUE;
+    int n_props = 0, ii = 0;
+    char **prop_names = NULL, *disp_name = NULL, *value = NULL;
+    IFERR_REPORT(AOM_ask_prop_names(object, &n_props, &prop_names));
+    for (ii = 0; ii < n_props; ii++)
+    {
+        IFERR_REPORT(AOM_UIF_is_displayable(object, prop_names[ii], &is_displayable));
+        if (is_displayable == TRUE)
+        {
+            value = NULL;
+            IFERR_REPORT(AOM_UIF_ask_name(object, prop_names[ii], &disp_name));
+            IFERR_REPORT(AOM_UIF_ask_value(object, prop_names[ii], &value));
+            if ((value != NULL) && (strlen(value) > 0))
+            {
+                if (strlen(value) == 1)
+                {
+                    if (strcmp(value, " ") != 0)
+                        fprintf(stdout, "%s %s: %s \n", indention, disp_name, value);
+                }
+                else
+                    fprintf(stdout, "%s %s: %s\n", indention, disp_name, value);
+            }
+        }
+    }
+    if (prop_names != NULL) MEM_free(prop_names);
+    if (disp_name != NULL) MEM_free(disp_name);
+    if (value != NULL) MEM_free(value);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+How do I implement the BMF_ITEM_create_or_ref_id extension rule to create a new manufacturing item during MBOM creation in Teamcenter?
+Alternative Questions:
+
+How do I define a base action for BMF_ITEM_create_or_ref_id in Teamcenter?
+How do I create a new manufacturing item and revision from a user exit?
+How do I use TCTYPE_construct_create_input inside a method extension for MBOM?
+How do I assign a create_input in a BMF method extension?
+
+Answer: This function implements the BMF_ITEM_create_or_ref_id base action extension rule. It constructs CreateInput objects for a new ItemRevision and Item, sets their properties, and assigns the item create input to the output parameter so the MBOM creation process can use it to instantiate the new manufacturing item.
+Primary API: TCTYPE_construct_create_input
+Related APIs:
+
+TCTYPE_find_type
+AOM_set_value_string
+AOM_set_value_tag
+
+Header Files:
+
+tccore/aom_prop.h
+tccore/tctype.h
+
+Module: Manufacturing / MBOM
+Keywords: BMF_ITEM_create_or_ref_id, MBOM, manufacturing item, user exit, method extension, TCTYPE_construct_create_input, create_input, me_create_mbom
+Input:
+
+msg (METHOD_message_t*) — Method message
+args (va_list) — Contains EBOM node, EBOM line node, user data, MFK keys/values, type to create, and create input pointer
+
+Output:
+
+to_be_created_type (tag_t*) — Set to the ItemRevision type tag
+create_input (tag_t*) — Set to the constructed Item CreateInput for the new manufacturing item
+
+Code:
+cppint A2_BMF_ITEM_create_or_ref_id(METHOD_message_t* msg, va_list args)
+{
+    ECHO("\n BMF_ITEM_create_or_ref_id \n");
+    int ifail = ITK_ok;
+    tag_t ebom_node = va_arg(args, tag_t);
+    tag_t ebom_line_node = va_arg(args, tag_t);
+    char *user_data = va_arg(args, char*);
+    int* num_mfk_keys = va_arg(args, int*);
+    char*** mfk_keys = va_arg(args, char***);
+    char*** mfk_values = va_arg(args, char***);
+    tag_t* to_be_created_type = va_arg(args, tag_t*);
+    tag_t* create_input = va_arg(args, tag_t*);
+    tag_t mfg_revision_type = NULLTAG;
+    TCTYPE_find_type("ItemRevision", "ItemRevision", &mfg_revision_type);
+    *to_be_created_type = mfg_revision_type;
+    tag_t revision_create_input = NULLTAG;
+    TCTYPE_construct_create_input(mfg_revision_type, &revision_create_input);
+    AOM_set_value_string(revision_create_input, "item_revision_id", "AA");
+    AOM_set_value_string(revision_create_input, "object_name", "New Mfg Revision");
+    AOM_set_value_string(revision_create_input, "object_desc", "New Mfg Revision");
+    tag_t mfg_item_type = NULLTAG;
+    TCTYPE_find_type("Item", "Item", &mfg_item_type);
+    tag_t item_create_input = NULLTAG;
+    TCTYPE_construct_create_input(mfg_item_type, &item_create_input);
+    AOM_set_value_string(item_create_input, "item_id", "NewMfgItem");
+    AOM_set_value_string(item_create_input, "object_name", "New Mfg Item");
+    AOM_set_value_string(item_create_input, "object_desc", "New Mfg Item");
+    AOM_set_value_tag(item_create_input, "revision", revision_create_input);
+    *create_input = item_create_input;
+    return ifail;
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I list all displayable properties and their values for a Teamcenter object?
+Alternative Questions:
+
+How do I print every displayable property of a workspace object in Teamcenter?
+How do I iterate over all properties and display their UI names and values?
+How do I use AOM_UIF_is_displayable to filter visible properties?
+
+Answer: This function retrieves all property names of the given object, checks each one for displayability, and prints the display name and value for every property that is marked as displayable — regardless of whether the value is empty.
+Primary API: AOM_UIF_is_displayable
+Related APIs:
+
+AOM_ask_prop_names
+AOM_UIF_ask_name
+AOM_UIF_ask_value
+
+Header Files:
+
+tccore/aom_prop.h
+
+Module: Property Management
+Keywords: displayable properties, AOM_UIF_is_displayable, AOM_ask_prop_names, AOM_UIF_ask_value, list properties, property names, display name
+Input:
+
+indention (char*) — Indentation string for formatting output
+object (tag_t) — Tag of the object to inspect
+
+Output: Prints all displayable property names and their current values to stdout.
+Code:
+cvoid list_displayable_properties(char *indention, tag_t object)
+{
+    logical is_displayable = TRUE;
+    int n_props = 0, ii = 0;
+    char **prop_names = NULL, *disp_name = NULL, *value = NULL;
+    IFERR_REPORT(AOM_ask_prop_names(object, &n_props, &prop_names));
+    for (ii = 0; ii < n_props; ii++)
+    {
+        IFERR_REPORT(AOM_UIF_is_displayable(object, prop_names[ii], &is_displayable));
+        if (is_displayable == TRUE)
+        {
+            IFERR_REPORT(AOM_UIF_ask_name(object, prop_names[ii], &disp_name));
+            IFERR_REPORT(AOM_UIF_ask_value(object, prop_names[ii], &value));
+            fprintf(stdout, "%s %s: %s\n", indention, disp_name, value);
+        }
+    }
+    if (prop_names != NULL) MEM_free(prop_names);
+    if (disp_name != NULL) MEM_free(disp_name);
+    if (value != NULL) MEM_free(value);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I change an existing release status type on a workspace object to a different status in Teamcenter?
+Alternative Questions:
+
+How do I update the release status of a Teamcenter object using ITK?
+How do I use RELSTAT_set_release_status_type to modify a status?
+How do I find and replace an existing release status on an item revision?
+How do I iterate over release statuses and update a matching one?
+
+Answer: This function retrieves all release statuses on the workspace object, finds the one matching the old status name using RELSTAT_ask_release_status_type, and replaces it with the new status name using RELSTAT_set_release_status_type, then saves and unloads the updated status.
+Primary API: RELSTAT_set_release_status_type
+Related APIs:
+
+WSOM_ask_release_status_list
+RELSTAT_ask_release_status_type
+AOM_refresh
+AOM_save
+AOM_unload
+
+Header Files:
+
+tccore/aom.h
+tccore/releasestatus.h
+tccore/workspaceobject.h
+
+Module: Release Status Management
+Keywords: release status, change status, RELSTAT_set_release_status_type, WSOM_ask_release_status_list, RELSTAT_ask_release_status_type, workspace object, update status
+Input:
+
+wso_tag (tag_t) — Tag of the workspace object whose release status should be changed
+old_release_status (char*) — Name of the current release status to find
+new_release_status (char*) — Name of the new release status to set
+
+Output: Replaces the matching release status with the new status type and saves the change.
+Code:
+cppstatic void change_release_status(tag_t wso_tag, char *old_release_status,
+    char *new_release_status)
+{
+    int n_statuses = 0;
+    tag_t *statuses = NULL;
+    ifail = WSOM_ask_release_status_list(wso_tag, &n_statuses, &statuses);
+    for (int ii = 0; ii < n_statuses; ii++)
+    {
+        char *existing_status = NULL;
+        ifail = RELSTAT_ask_release_status_type(statuses[ii], &existing_status);
+        if (strcmp(existing_status, old_release_status) == 0)
+        {
+            ifail = AOM_refresh(statuses[ii], TRUE);
+            ifail = RELSTAT_set_release_status_type(statuses[ii], new_release_status);
+            ifail = AOM_save(statuses[ii]);
+            ifail = AOM_refresh(statuses[ii], FALSE);
+            ifail = AOM_unload(statuses[ii]);
+        }
+    }
+    if (statuses) MEM_free(statuses);
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I report all relation types and the displayable properties of both primary and secondary objects for every relation on a Teamcenter object?
+Alternative Questions:
+
+How do I list all GRM relations and their related objects' properties in Teamcenter?
+How do I use GRM_list_all_related_objects to get all relations of an object?
+How do I print the primary and secondary object details for every relation?
+How do I get the relation type string for each relation in Teamcenter?
+
+Answer: This function retrieves all relations associated with the given object using GRM_list_all_related_objects, then for each relation prints the relation type string and the displayable properties of both the primary and secondary objects.
+Primary API: GRM_list_all_related_objects
+Related APIs:
+
+AOM_ask_value_string
+AOM_ask_prop_names
+AOM_UIF_is_displayable
+AOM_UIF_ask_name
+AOM_UIF_ask_value
+
+Header Files:
+
+tccore/aom_prop.h
+tccore/grm.h
+
+Module: Relation Management
+Keywords: GRM_list_all_related_objects, relation info, primary object, secondary object, relation type, displayable properties, report relations
+Input:
+
+object (tag_t) — Tag of the object whose relations should be reported
+
+Output: Prints the relation type and all displayable property values for both the primary and secondary objects of each relation to the console.
+Code:
+cstatic void report_all_relation_info(tag_t object)
+{
+    int n = 0;
+    GRM_relation_t *relation_list;
+    IFERR_REPORT(GRM_list_all_related_objects(object, &n, &relation_list));
+    for (int ii = 0; ii < n; ii++)
+    {
+        char *type = NULL;
+        tag_t relation = relation_list[ii].the_relation;
+        IFERR_REPORT(AOM_ask_value_string(relation, "type_string", &type));
+        ECHO("\n\n  Relation Type: %s \n", type);
+        GTAC_free(type);
+        ECHO("\n      Primary Object Properties... \n");
+        list_displayable_properties_with_value(relation_list[ii].primary);
+        ECHO("\n     Secondary Object  Properties... \n");
+        list_displayable_properties_with_value(relation_list[ii].secondary);
+    }
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I retrieve all members of a Teamcenter project team using ITK?
+Alternative Questions:
+
+How do I get the list of project members from a project tag?
+How do I use AOM_ask_value_tags to retrieve project_members?
+How do I access the project_team object and its members?
+
+Answer: This function retrieves the project team tag from the project object and then returns all member tags from the project_members property of the team.
+Primary API: AOM_ask_value_tags
+Related APIs:
+
+AOM_ask_value_tag
+
+Header Files:
+
+tccore/aom_prop.h
+
+Module: Project Management
+Keywords: project members, project team, AOM_ask_value_tags, AOM_ask_value_tag, project_members, project_team, get members
+Input:
+
+project_tag (tag_t) — Tag of the Teamcenter project
+
+Output:
+
+n_members (int*) — Number of members in the project
+project_members (tag_t**) — Array of tags of the project members
+
+Code:
+cstatic void get_all_project_members(tag_t project_tag, int *n_members,
+    tag_t **project_members)
+{
+    tag_t project_team_tag = NULLTAG;
+    IFERR_REPORT(AOM_ask_value_tag(project_tag, "project_team", &project_team_tag));
+    IFERR_REPORT(AOM_ask_value_tags(project_team_tag, "project_members",
+        n_members, project_members));
+}
+=========================================================
+QUESTION END
+=========================================================
+=========================================================
+Question: How do I set a string property on the master form of an item revision in Teamcenter?
+Alternative Questions:
+
+How do I modify a property on the IMAN_master_form attached to an item revision?
+How do I find the master form of a revision and set a value on it?
+How do I use GRM_list_secondary_objects_only to get the master form?
+How do I update a custom property on an item revision master form?
+
+Answer: This function finds the IMAN_master_form relation type, retrieves the master form attached to the item revision using GRM_list_secondary_objects_only, locks the form, sets the given string property to the provided value, saves it, and unloads it.
+Primary API: AOM_set_value_string
+Related APIs:
+
+GRM_find_relation_type
+GRM_list_secondary_objects_only
+AOM_refresh
+AOM_save
+AOM_unload
+
+Header Files:
+
+tccore/aom_prop.h
+tccore/grm.h
+
+Module: Item Management / Form Management
+Keywords: master form, IMAN_master_form, GRM_list_secondary_objects_only, AOM_set_value_string, item revision, set property, form property
+Input:
+
+item_revision (tag_t) — Tag of the item revision
+property_name (char*) — Name of the property to set on the master form
+property_value (char*) — Value to assign to the property
+
+Output: Sets the specified string property on the item revision's master form and saves the change.
+Code:
+cstatic void set_item_revisions_master_form_property(tag_t item_revision,
+    char *property_name, char *property_value)
+{
+    int n_secondary_objects = 0;
+    tag_t relation = NULLTAG, *secondary_objects = NULL, irm_form = NULLTAG;
+    ERROR_CHECK(GRM_find_relation_type("IMAN_master_form", &relation));
+    ERROR_CHECK(GRM_list_secondary_objects_only(item_revision, relation,
+        &n_secondary_objects, &secondary_objects));
+    irm_form = secondary_objects[0];
+    if (secondary_objects) MEM_free(secondary_objects);
+    ERROR_CHECK(AOM_refresh(irm_form, TRUE));
+    ERROR_CHECK(AOM_set_value_string(irm_form, property_name, property_value));
+    ERROR_CHECK(AOM_save(irm_form));
+    ERROR_CHECK(AOM_unload(irm_form));
+}

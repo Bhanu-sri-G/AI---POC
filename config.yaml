@@ -1,0 +1,94 @@
+# Configuration for ITK API Documentation Scraper
+scraper:
+  cookies_file: "cookies.json"
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+  timeout: 60
+  max_retries: 3
+  delay_between_requests: 1
+  # Crawl4AI automatically handles JavaScript rendering
+  # Set use_js_rendering: true when calling fetch_page for dynamic content
+  
+  # Authentication settings
+  # Option 1: Use cookies from browser session
+  # cookies_file: "cookies.json"  # Path to exported cookies
+  
+  # Option 2: Login credentials (if site supports it)
+  # username: ""
+  # password: ""
+  
+  # Option 3: Session headers
+  # headers:
+  #   Authorization: "Bearer YOUR_TOKEN"
+  #   Cookie: "session_id=YOUR_SESSION"
+
+parser:
+  # Patterns to identify API methods, functions, and classes
+  # Note: The parser also auto-detects all-caps patterns like XFORMER_, XML_, XLT_, etc.
+  api_patterns:
+    - "ITK_"
+    - "AOM_"
+    - "POM_"
+    - "WSOM_"
+    - "EMH_"
+    - "GRM_"
+    - "ITEM_"
+    - "MEM_"
+    - "XFORMER_"
+    - "XML_"
+    - "XLT_"
+    - "XSL_"
+  
+  # HTML elements to look for
+  target_elements:
+    - "function"
+    - "method"
+    - "class"
+    - "interface"
+
+graph:
+  # Relationship types to extract
+  relationship_types:
+    - "inherits_from"
+    - "uses"
+    - "calls"
+    - "returns"
+    - "parameter_of"
+    - "belongs_to_module"
+
+output:
+  vector_db_format: "json"
+  graph_db_format: "json"
+  output_dir: "output"
+  
+  # Chunking strategy for vector DB
+  chunk_size: 512
+  chunk_overlap: 50
+
+# Recursive crawler settings
+crawler:
+  max_depth: 30  # How many levels deep to follow links (0 = start page only)
+  max_pages: 1000  # Maximum number of pages to crawl
+  same_domain_only: true  # Only follow links on the same domain
+  delay_between_pages: 2  # Seconds to wait between page requests
+
+vector_db:
+  # Metadata fields to include
+  metadata_fields:
+    - "api_name"
+    - "module"
+    - "category"
+    - "return_type"
+    - "parameters"
+    - "description"
+    - "url"
+    - "related_apis"
+
+graph_db:
+  # Node types
+  node_types:
+    - "API"
+    - "Module"
+    - "Class"
+    - "Function"
+    - "Parameter"
+    - "ReturnType"

@@ -1,0 +1,19 @@
+ 
+# ITK Agentic AI System - Requirements
+
+# Core dependencies
+chromadb>=0.4.0
+openai>=1.0.0
+
+# Google Gemini (default provider - free tier available)
+google-generativeai>=0.5.0
+
+# Optional LLM providers (install as needed)
+# anthropic>=0.18.0  # For Anthropic/Claude support
+
+# Utilities
+python-dotenv>=1.0.0
+
+# For development/testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
